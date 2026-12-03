@@ -1,6 +1,6 @@
 # Metabol — Calorias, Carga Glicêmica, Insulina e Jejum Inteligente
 
-App Android nativo (Kotlin + Jetpack Compose + Material 3, tema escuro) para quem segue um estilo de vida fitness:
+App nativo para **Android, Windows e macOS** (Kotlin + Jetpack Compose / Compose Multiplatform + Material 3, tema escuro) para quem segue um estilo de vida fitness:
 você digita o que comeu em português ("2 pães de queijo e 1 café sem açúcar"), e o app calcula calorias, macros,
 **IG médio**, **carga glicêmica**, **índice insulinêmico estimado** e inicia automaticamente um **cronômetro de jejum**
 cujas metas de lipólise e cetose se ajustam ao impacto metabólico da refeição.
@@ -14,6 +14,15 @@ Metabol/
 ├── settings.gradle.kts · build.gradle.kts · gradle.properties
 ├── gradle/libs.versions.toml            # catálogo de versões (AGP 8.7, Kotlin 2.0.21, Compose BOM, Room 2.6)
 ├── gradlew · gradle/wrapper/            # Gradle 8.11.1
+├── .github/workflows/build.yml          # CI: APK + instaladores Windows (MSI/EXE) e macOS (DMG)
+├── desktop/                             # ── versão Windows / macOS (Compose Multiplatform) ──
+│   ├── build.gradle.kts                 # reutiliza o código compartilhado de app/ + empacotamento nativo
+│   ├── icons/                           # metabol.ico (Windows), metabol.icns (macOS), metabol.png
+│   └── src/main/kotlin/com/metabol/desktop/
+│       ├── Main.kt                      # janela, ícone na bandeja, notificações de fase do jejum
+│       ├── JsonFileStore.kt             # persistência em JSON (gravação atômica)
+│       ├── DesktopContainer.kt          # DI + config da IA (env ou config.properties)
+│       ├── AppDirs.kt · AppIcon.kt
 └── app/
     ├── build.gradle.kts                 # Compose, KSP (Room), kotlinx.serialization, SDK Anthropic
     └── src/
@@ -48,8 +57,11 @@ Metabol/
         │       └── ui/
         │           ├── theme/                   # Color.kt, Type.kt, Theme.kt (dark fitness)
         │           └── dashboard/
-        │               ├── DashboardViewModel.kt  # StateFlow + ticker de 1 s + preview ao vivo
-        │               ├── DashboardScreen.kt     # tela principal (stateful + stateless + @Preview)
+        │               ├── common/                # compartilhado Android + desktop
+        │               │   ├── DashboardPresenter.kt  # estado, ticker de 1 s, preview ao vivo, ações
+        │               │   └── DashboardContent.kt    # tela principal (1 ou 2 colunas conforme a largura)
+        │               ├── DashboardViewModel.kt  # Android: hospeda o presenter no viewModelScope
+        │               ├── DashboardScreen.kt     # Android: liga ViewModel → DashboardContent + @Preview
         │               └── components/
         │                   ├── FastingTimerCard.kt  # anel segmentado, contagens, linha do tempo de fases
         │                   ├── QuickMealInput.kt    # input em linguagem natural + pré-visualização
@@ -179,9 +191,66 @@ campo `CLAUDE_MODEL`). A chamada usa esforço baixo (extração simples) e o *fa
 
 ---
 
+## 5. Versão Windows e macOS
+
+A versão desktop usa **Compose Multiplatform** e reaproveita, sem cópia, o mesmo código do Android: domínio,
+base de alimentos, parser, IA, presenter, tema e todos os componentes visuais. Só a persistência muda
+(arquivo JSON em vez de Room). Em janelas largas a tela usa **duas colunas**; ao estreitar, volta a uma.
+
+Extras do desktop:
+* **Ícone na bandeja (Windows) / barra de menus (macOS)** mostrando a fase atual do jejum. Fechar a janela
+  apenas a esconde ali — o cronômetro continua. Clique no ícone para reabrir; use **Sair** no menu dele para encerrar.
+* **Notificações do sistema** ao entrar em *Queda Glicêmica*, *Queima de Gordura* e *Cetose Leve*.
+* **Enter** registra a refeição; **Shift+Enter** quebra a linha.
+
+### Baixar os instaladores prontos (recomendado)
+
+Cada push roda o workflow **Build** (aba *Actions* do GitHub), que gera:
+
+| Artefato | Conteúdo |
+|---|---|
+| `Metabol-windows` | `Metabol-1.0.0.msi` e `Metabol-1.0.0.exe` (Windows 10/11, 64 bits) |
+| `Metabol-macos` | `Metabol-1.0.0.dmg` (Mac com Apple Silicon: M1/M2/M3/M4) |
+| `Metabol-android` | `app-debug.apk` |
+
+Para publicar uma *Release* com todos os instaladores anexados: `git tag v1.0.0 && git push origin v1.0.0`.
+
+> O instalador não é assinado. **Windows**: no aviso do SmartScreen clique em *Mais informações → Executar assim mesmo*.
+> **macOS**: na primeira vez, clique com o botão direito no app → *Abrir* (ou `xattr -cr /Applications/Metabol.app`).
+> O runtime Java já vem embutido — não é preciso instalar Java.
+
+### Rodar/empacotar a partir do código
+
+Requer JDK 17+ (o do Android Studio serve) e o Android SDK instalado (o build inclui o módulo Android).
+
+```bash
+./gradlew :desktop:run                              # abre o app
+./gradlew :desktop:test                             # testes (parser, motores, armazenamento)
+./gradlew :desktop:packageDistributionForCurrentOS  # gera o instalador do SO atual
+```
+
+No Windows use `gradlew.bat`. Os instaladores ficam em `desktop/build/compose/binaries/main/`
+(`msi/`, `exe/`, `dmg/`). O `jpackage` só gera instaladores do sistema em que está rodando: o MSI/EXE
+precisa ser gerado no Windows e o DMG no macOS — por isso o CI usa máquinas de cada sistema.
+Para Mac Intel, gere o DMG em um Mac Intel com `packageDistributionForCurrentOS`.
+
+### Dados e IA no desktop
+
+| Sistema | Pasta de dados |
+|---|---|
+| Windows | `%APPDATA%\Metabol\` |
+| macOS | `~/Library/Application Support/Metabol/` |
+
+* `metabol.json` — refeições e jejuns (gravação atômica; um arquivo corrompido é copiado e o app continua).
+* `config.properties` — criado na 1ª execução. Descomente `ANTHROPIC_API_KEY=...` para ativar a IA
+  (ou defina a variável de ambiente `ANTHROPIC_API_KEY`).
+
+---
+
 ## Próximos passos sugeridos
 
-* Notificações (WorkManager) ao entrar em lipólise/cetose.
+* Notificações no Android (WorkManager) ao entrar em lipólise/cetose (o desktop já notifica).
+* Assinatura de código (Authenticode no Windows, notarização Apple no macOS) para remover os avisos de instalação.
 * Metas diárias de macros e perfil (peso, objetivo, sensibilidade à insulina) para personalizar os marcos.
 * Integração com Health Connect (passos/treinos aceleram a depleção de glicogênio).
 * Expandir a base local (TACO completa) com busca FTS no Room.

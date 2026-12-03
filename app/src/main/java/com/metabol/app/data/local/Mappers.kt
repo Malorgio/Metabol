@@ -52,3 +52,16 @@ fun FastingSessionEntity.toDomain() = FastingSession(
     glycemicLoad = glycemicLoad,
     insulinLoad = insulinLoad,
 )
+
+fun FastingSession.toEntity() = FastingSessionEntity(
+    id = id,
+    mealId = mealId,
+    startTime = startTime,
+    endTime = endTime,
+    digestionEndHours = plan.digestionEndHours,
+    fatBurningStartHours = plan.fatBurningStartHours,
+    ketosisStartHours = plan.ketosisStartHours,
+    mealIntensity = plan.mealIntensity,
+    glycemicLoad = glycemicLoad,
+    insulinLoad = insulinLoad,
+)

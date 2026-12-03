@@ -32,6 +32,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -75,7 +81,16 @@ fun QuickMealInput(
             OutlinedTextField(
                 value = input,
                 onValueChange = onInputChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // Desktop/teclado físico: Enter registra, Shift+Enter quebra a linha.
+                    .onPreviewKeyEvent { e ->
+                        if (e.key == Key.Enter && e.type == KeyEventType.KeyDown && !e.isShiftPressed) {
+                            onSubmit(); true
+                        } else {
+                            false
+                        }
+                    },
                 placeholder = { Text("O que você comeu? Ex.: 2 pães de queijo e 1 café sem açúcar") },
                 minLines = 2,
                 maxLines = 4,

@@ -20,4 +20,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Metabol"
-include(":app")
+include(":app")      // Android
+include(":desktop")  // Windows / macOS / Linux (Compose Multiplatform)
