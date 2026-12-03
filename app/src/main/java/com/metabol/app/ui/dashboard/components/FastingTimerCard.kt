@@ -2,9 +2,10 @@ package com.metabol.app.ui.dashboard.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,10 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as GeoSize
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -33,25 +38,58 @@ import com.metabol.app.domain.model.FastingStatus
 import com.metabol.app.domain.model.MetabolicPhase
 import com.metabol.app.ui.theme.Metabol
 import com.metabol.app.ui.theme.MetabolText
+import com.metabol.app.ui.theme.Shape
 import com.metabol.app.ui.theme.Spacing
 import com.metabol.app.ui.theme.color
+import kotlin.math.cos
+import kotlin.math.sin
 
-/** Seção "Jejum": anel de progresso, fase atual, próximas metas e cronograma. */
+/**
+ * Tela do jejum: cartão do cronômetro (anel em degradê, fase atual), grade 2 × 2 de
+ * estatísticas e o cronograma das fases.
+ */
 @Composable
 fun FastingTimerCard(
     status: FastingStatus?,
     completedFasts: Int,
     modifier: Modifier = Modifier,
-    title: String = "Jejum",
+    title: String? = null,
 ) {
-    GroupSection(
-        title = title,
-        trailing = completedFasts.takeIf { it > 0 }?.let { if (it == 1) "1 concluído" else "$it concluídos" },
-        footer = status?.let { planFootnote(it) },
-        modifier = modifier,
-        contentPadding = Spacing.l,
-    ) {
-        if (status == null) EmptyFastingState() else ActiveFasting(status)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+        Group(contentPadding = Spacing.xl) {
+            if (status == null) EmptyFastingState() else ActiveFasting(status)
+        }
+        if (status != null) {
+            val fatReached = status.millisToFatBurning <= 0
+            val ketoReached = status.millisToKetosis <= 0
+            StatGrid(
+                tiles = listOf(
+                    { m ->
+                        StatTile(
+                            TabIcons.Flame, Metabol.colors.orange,
+                            if (fatReached) "Ativa" else formatShortDuration(status.millisToFatBurning),
+                            if (fatReached) "Queima de gordura" else "Até a queima de gordura",
+                            m, highlighted = status.currentPhase == MetabolicPhase.FAT_BURNING,
+                        )
+                    },
+                    { m ->
+                        StatTile(
+                            TabIcons.Spark, MetabolicPhase.KETOSIS.color(),
+                            if (ketoReached) "Ativa" else formatShortDuration(status.millisToKetosis),
+                            if (ketoReached) "Cetose leve" else "Até a cetose leve",
+                            m, highlighted = status.currentPhase == MetabolicPhase.KETOSIS,
+                        )
+                    },
+                    { m -> StatTile(TabIcons.Clock, Metabol.colors.accent, formatClock(status.session.startTime), "Início do jejum", m) },
+                    { m -> StatTile(TabIcons.Check, Metabol.colors.green, "$completedFasts", if (completedFasts == 1) "Jejum concluído" else "Jejuns concluídos", m) },
+                ),
+            )
+            GroupSection(title = "Cronograma", footer = planFootnote(status), contentPadding = Spacing.m) {
+                PhaseSchedule(status)
+            }
+        } else if (completedFasts > 0) {
+            StatGrid(tiles = listOf({ m -> StatTile(TabIcons.Check, Metabol.colors.green, "$completedFasts", if (completedFasts == 1) "Jejum concluído" else "Jejuns concluídos", m) }))
+        }
     }
 }
 
@@ -65,7 +103,7 @@ private fun planFootnote(status: FastingStatus): String {
 @Composable
 private fun EmptyFastingState() {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        FastingRing(status = null, size = 168.dp)
+        FastingRing(status = null, size = 200.dp)
         Spacer(Modifier.height(Spacing.l))
         Text("Nenhum jejum em andamento", style = MetabolText.headline, color = Metabol.colors.label)
         Spacer(Modifier.height(Spacing.xxs))
@@ -83,59 +121,49 @@ private fun EmptyFastingState() {
 private fun ActiveFasting(status: FastingStatus) {
     val phase = status.currentPhase
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        FastingRing(status = status, size = 216.dp)
+        FastingRing(status = status, size = 248.dp)
         Spacer(Modifier.height(Spacing.l))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Dot(phase.color())
-            Spacer(Modifier.width(Spacing.xs))
-            Text(phase.title, style = MetabolText.headline, color = Metabol.colors.label)
-        }
-        Spacer(Modifier.height(Spacing.xxs))
+        PhaseChip(phase)
+        Spacer(Modifier.height(Spacing.s))
         Text(
             phase.description,
             style = MetabolText.subheadline,
             color = Metabol.colors.secondaryLabel,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 360.dp),
+            modifier = Modifier.widthIn(max = 340.dp),
         )
     }
+}
 
-    Spacer(Modifier.height(Spacing.l))
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        Countdown("Queima de gordura", status.millisToFatBurning, MetabolicPhase.FAT_BURNING, Modifier.weight(1f))
-        VerticalHairline(Modifier.padding(vertical = Spacing.xxs))
-        Countdown(
-            "Cetose leve", status.millisToKetosis, MetabolicPhase.KETOSIS,
-            Modifier.weight(1f).padding(start = Spacing.m),
-        )
+/** Cápsula com contorno fino indicando a fase atual. */
+@Composable
+private fun PhaseChip(phase: MetabolicPhase) {
+    val c = Metabol.colors
+    Row(
+        Modifier
+            .clip(Shape.capsule)
+            .border(1.dp, c.separator, Shape.capsule)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Dot(phase.color())
+        Spacer(Modifier.width(Spacing.xs))
+        Text(phase.title, style = MetabolText.subheadline, fontWeight = FontWeight.SemiBold, color = c.label)
     }
-
-    Spacer(Modifier.height(Spacing.m))
-    Hairline()
-    PhaseSchedule(status)
 }
 
 /**
- * Anel de progresso até a cetose, no estilo dos anéis de atividade: traço grosso com pontas
- * arredondadas, colorido pelas fases já percorridas, e o tempo decorrido no centro.
+ * Anel de progresso até a cetose: trilho lavanda e arco em degradê violeta → rosa, com um
+ * marcador branco na ponta. O tempo decorrido fica no centro.
  */
 @Composable
 fun FastingRing(status: FastingStatus?, size: Dp) {
     val progress by animateFloatAsState(status?.progressToKetosis ?: 0f, label = "ringProgress")
-    val track = Metabol.colors.fill
-    val ketosis = MetabolicPhase.KETOSIS.color()
-
-    val segments: List<Pair<androidx.compose.ui.graphics.Color, ClosedFloatingPointRange<Float>>> =
-        status?.session?.plan?.let { plan ->
-            val k = plan.ketosisStartHours
-            val d = (plan.digestionEndHours / k).toFloat()
-            val f = (plan.fatBurningStartHours / k).toFloat()
-            listOf(
-                MetabolicPhase.DIGESTION.color() to 0f..d,
-                MetabolicPhase.GLUCOSE_DROP.color() to d..f,
-                MetabolicPhase.FAT_BURNING.color() to f..1f,
-            )
-        } ?: emptyList()
+    val c = Metabol.colors
+    val track = c.fill
+    val start = c.accent
+    val end = c.accentEnd
+    val knob = c.groupedSurface
 
     val description = status?.let {
         "Em jejum há ${formatShortDuration(it.elapsedMillis)}. ${(progress * 100).toInt()}% do caminho até a cetose. Fase atual: ${it.currentPhase.title}."
@@ -143,71 +171,49 @@ fun FastingRing(status: FastingStatus?, size: Dp) {
 
     Box(Modifier.size(size).semantics(mergeDescendants = true) { contentDescription = description }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
-            val stroke = (size.toPx() * 0.085f)
-            val inset = stroke / 2
-            val arcSize = GeoSize(this.size.width - stroke, this.size.height - stroke)
+            val stroke = size.toPx() * 0.058f
+            val inset = stroke
+            val arcSize = GeoSize(this.size.width - inset * 2, this.size.height - inset * 2)
             val topLeft = Offset(inset, inset)
-            drawArc(track, -90f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
-
+            drawArc(track, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
             if (status == null) return@Canvas
-            if (progress >= 1f) {
-                drawArc(ketosis, -90f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
-                return@Canvas
+
+            val p = progress.coerceIn(0.002f, 1f)
+            rotate(-90f) {
+                // Degradê ao longo do arco; o fim do trilho volta à cor inicial para a tampa arredondada.
+                val brush = Brush.sweepGradient(
+                    0f to start,
+                    p to end,
+                    1f to start,
+                    center = center,
+                )
+                drawArc(brush, 0f, 360f * p, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             }
-            // Segmentos preenchidos (pontas retas) + tampas arredondadas no início e no fim.
-            segments.forEach { (color, range) ->
-                val filled = (progress.coerceIn(range.start, range.endInclusive) - range.start) * 360f
-                if (filled > 0f) {
-                    drawArc(color, -90f + 360f * range.start, filled, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
-                }
-            }
-            val r = (this.size.width - stroke) / 2
-            val c = Offset(this.size.width / 2, this.size.height / 2)
-            fun pointAt(p: Float): Offset {
-                val a = Math.toRadians(-90.0 + 360.0 * p)
-                return Offset(c.x + (r * kotlin.math.cos(a)).toFloat(), c.y + (r * kotlin.math.sin(a)).toFloat())
-            }
-            val startColor = segments.firstOrNull()?.first ?: ketosis
-            val endColor = segments.firstOrNull { progress <= it.second.endInclusive }?.first ?: startColor
-            drawCircle(startColor, radius = stroke / 2, center = pointAt(0f))
-            drawCircle(endColor, radius = stroke / 2, center = pointAt(progress))
+            val r = arcSize.width / 2
+            val a = Math.toRadians(-90.0 + 360.0 * p)
+            val tip = Offset(center.x + (r * cos(a)).toFloat(), center.y + (r * sin(a)).toFloat())
+            drawCircle(Color.Black.copy(alpha = 0.10f), radius = stroke * 0.95f, center = tip + Offset(0f, stroke * 0.12f))
+            drawCircle(knob, radius = stroke * 0.9f, center = tip)
+            drawCircle(end, radius = stroke * 0.45f, center = tip)
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (status != null) {
                 Text(
                     formatElapsed(status.elapsedMillis),
-                    style = MetabolText.numeralLarge.copy(fontSize = if (size >= 200.dp) 32.sp else 26.sp),
-                    color = Metabol.colors.label,
+                    style = MetabolText.numeralLarge.copy(fontSize = if (size >= 220.dp) 46.sp else 32.sp, lineHeight = 52.sp),
+                    fontWeight = FontWeight.Medium,
+                    color = c.label,
                 )
-                Text("em jejum", style = MetabolText.footnote, color = Metabol.colors.secondaryLabel)
+                Text(
+                    "${(progress * 100).toInt()}% até a cetose",
+                    style = MetabolText.subheadline,
+                    color = c.secondaryLabel,
+                )
             } else {
-                Text("0:00", style = MetabolText.numeralMedium, color = Metabol.colors.tertiaryLabel)
+                Text("0:00", style = MetabolText.numeralLarge.copy(fontSize = 36.sp), fontWeight = FontWeight.Medium, color = c.tertiaryLabel)
             }
         }
-    }
-}
-
-@Composable
-private fun Countdown(label: String, remainingMs: Long, phase: MetabolicPhase, modifier: Modifier = Modifier) {
-    val reached = remainingMs <= 0
-    Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Dot(phase.color(), size = 6.dp)
-            Spacer(Modifier.width(6.dp))
-            Text(label, style = MetabolText.footnote, color = Metabol.colors.secondaryLabel, maxLines = 1)
-        }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            if (reached) "Ativa" else formatShortDuration(remainingMs),
-            style = MetabolText.title3.copy(fontFeatureSettings = "tnum"),
-            color = if (reached) phase.color() else Metabol.colors.label,
-        )
-        Text(
-            if (reached) "Fase alcançada" else "restantes",
-            style = MetabolText.caption1,
-            color = Metabol.colors.secondaryLabel,
-        )
     }
 }
 

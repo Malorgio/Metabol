@@ -9,25 +9,30 @@ import com.metabol.app.domain.model.ImpactLevel
 import com.metabol.app.domain.model.MetabolicPhase
 
 /**
- * Paleta semântica do Metabol, inspirada nas cores de sistema da Apple (HIG).
+ * Paleta semântica do Metabol.
+ *
+ * Visual: superfícies claras levemente lavanda, cartões brancos com sombra suave e um único
+ * acento violeta (com degradê para rosa nos anéis e gráficos). No escuro, fundo azul-noite
+ * quase preto e cartões elevados por tom, sem sombra.
  *
  * Regras de uso:
  * - Componentes nunca usam valores hexadecimais diretamente: sempre um papel desta paleta.
- * - Hierarquia de texto vem de `label` → `secondaryLabel` → `tertiaryLabel`, não de tamanhos extras.
- * - Cor comunica significado (fase, impacto, macro). Texto comum e ícones neutros ficam em tons de cinza.
- * - `accent` é a única cor de ação (botões, links, cursor). Não é usada para decorar títulos.
+ * - Hierarquia de texto vem de `label` → `secondaryLabel` → `tertiaryLabel`.
+ * - Cor comunica significado (fase, impacto, macro). `accent` é a cor de ação e de destaque.
  */
 @Immutable
 data class MetabolPalette(
     val isDark: Boolean,
 
-    // Fundos (modelo "grouped" do iOS: fundo da tela + grupos elevados)
+    // Fundos
     val background: Color,
     val groupedSurface: Color,
-    /** Preenchimento de controles dentro de um grupo (campo de texto, chips, trilhos). */
+    /** Preenchimento de controles (campo de texto, trilho de segmentos, chips). */
     val fill: Color,
     val fillSecondary: Color,
     val separator: Color,
+    /** Cor da sombra suave dos cartões (transparente no modo escuro). */
+    val shadow: Color,
 
     // Texto
     val label: Color,
@@ -36,10 +41,14 @@ data class MetabolPalette(
 
     // Ação
     val accent: Color,
+    /** Fim do degradê do acento (anéis, barras). */
+    val accentEnd: Color,
+    /** Fundo tingido do acento: chip selecionado, botão secundário, ícones em quadrado. */
+    val accentSoft: Color,
     val onAccent: Color,
     val destructive: Color,
 
-    // Cores de sistema (significado)
+    // Cores de significado
     val green: Color,
     val yellow: Color,
     val orange: Color,
@@ -63,50 +72,56 @@ data class MetabolPalette(
 
 val LightPalette = MetabolPalette(
     isDark = false,
-    background = Color(0xFFF2F2F7),
+    background = Color(0xFFF5F3FC),
     groupedSurface = Color(0xFFFFFFFF),
-    fill = Color(0x1F767680),
-    fillSecondary = Color(0x14747480),
-    separator = Color(0x4A3C3C43),
-    label = Color(0xFF000000),
-    secondaryLabel = Color(0x993C3C43),
-    tertiaryLabel = Color(0x4D3C3C43),
-    accent = Color(0xFF248A3D),
+    fill = Color(0xFFEFECF9),
+    fillSecondary = Color(0xFFF6F4FC),
+    separator = Color(0xFFECE9F4),
+    shadow = Color(0x2E6E56CF),
+    label = Color(0xFF1D1B2C),
+    secondaryLabel = Color(0xFF8A869E),
+    tertiaryLabel = Color(0xFFBDB9CE),
+    accent = Color(0xFF8B6CF0),
+    accentEnd = Color(0xFFE989D6),
+    accentSoft = Color(0xFFF0EBFE),
     onAccent = Color(0xFFFFFFFF),
-    destructive = Color(0xFFFF3B30),
-    green = Color(0xFF34C759),
-    yellow = Color(0xFFD9A400),
-    orange = Color(0xFFFF9500),
-    red = Color(0xFFFF3B30),
-    teal = Color(0xFF30B0C7),
-    blue = Color(0xFF007AFF),
-    indigo = Color(0xFF5856D6),
-    purple = Color(0xFFAF52DE),
-    pink = Color(0xFFFF2D55),
+    destructive = Color(0xFFF0506E),
+    green = Color(0xFF2FBF71),
+    yellow = Color(0xFFF2B233),
+    orange = Color(0xFFFF9447),
+    red = Color(0xFFF0506E),
+    teal = Color(0xFF2EB8CC),
+    blue = Color(0xFF4F7CFF),
+    indigo = Color(0xFF6A5CF5),
+    purple = Color(0xFF8B6CF0),
+    pink = Color(0xFFEC6FB4),
 )
 
 val DarkPalette = MetabolPalette(
     isDark = true,
-    background = Color(0xFF000000),
-    groupedSurface = Color(0xFF1C1C1E),
-    fill = Color(0x3D767680),
-    fillSecondary = Color(0x29767680),
-    separator = Color(0x99545458),
-    label = Color(0xFFFFFFFF),
-    secondaryLabel = Color(0x99EBEBF5),
-    tertiaryLabel = Color(0x4DEBEBF5),
-    accent = Color(0xFF30D158),
-    onAccent = Color(0xFF000000),
-    destructive = Color(0xFFFF453A),
-    green = Color(0xFF30D158),
-    yellow = Color(0xFFFFD60A),
-    orange = Color(0xFFFF9F0A),
-    red = Color(0xFFFF453A),
-    teal = Color(0xFF40C8E0),
-    blue = Color(0xFF0A84FF),
-    indigo = Color(0xFF5E5CE6),
-    purple = Color(0xFFBF5AF2),
-    pink = Color(0xFFFF375F),
+    background = Color(0xFF0C0C15),
+    groupedSurface = Color(0xFF181826),
+    fill = Color(0xFF262637),
+    fillSecondary = Color(0xFF1F1F2F),
+    separator = Color(0xFF2A2A3C),
+    shadow = Color(0x00000000),
+    label = Color(0xFFF7F6FB),
+    secondaryLabel = Color(0xFF9B98B1),
+    tertiaryLabel = Color(0xFF5C5A72),
+    accent = Color(0xFFA084FF),
+    accentEnd = Color(0xFFEE92DC),
+    accentSoft = Color(0xFF2B2548),
+    onAccent = Color(0xFFFFFFFF),
+    destructive = Color(0xFFFF6482),
+    green = Color(0xFF3DD68C),
+    yellow = Color(0xFFFFC94D),
+    orange = Color(0xFFFFA05C),
+    red = Color(0xFFFF6482),
+    teal = Color(0xFF45CEE0),
+    blue = Color(0xFF6A90FF),
+    indigo = Color(0xFF8577FF),
+    purple = Color(0xFFA084FF),
+    pink = Color(0xFFF285C4),
 )
 
 val LocalMetabolPalette = staticCompositionLocalOf { DarkPalette }
@@ -131,5 +146,5 @@ fun MetabolicPhase.color(): Color = when (this) {
     MetabolicPhase.DIGESTION -> Metabol.colors.orange
     MetabolicPhase.GLUCOSE_DROP -> Metabol.colors.yellow
     MetabolicPhase.FAT_BURNING -> Metabol.colors.green
-    MetabolicPhase.KETOSIS -> Metabol.colors.indigo
+    MetabolicPhase.KETOSIS -> Metabol.colors.purple
 }

@@ -1,6 +1,18 @@
 package com.metabol.app.ui.dashboard.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.contentDescription
+import com.metabol.app.ui.dashboard.components.DayPeriod
+import com.metabol.app.ui.dashboard.components.FilterChips
+import com.metabol.app.ui.dashboard.components.WeeklyCaloriesChart
+import com.metabol.app.ui.dashboard.components.softShadow
+import com.metabol.app.ui.theme.Size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -113,9 +125,12 @@ fun DashboardContent(
     initialTab: DashboardTab = DashboardTab.FASTING,
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
+    /** Aba para onde o "voltar" da análise retorna. */
+    var backTo by rememberSaveable { mutableStateOf(DashboardTab.HISTORY) }
     /** Refeição aberta na aba Análise; `null` = a mais recente. */
     var selectedMealId by rememberSaveable { mutableStateOf<Long?>(null) }
     var pendingDelete by remember { mutableStateOf<Meal?>(null) }
+    var period by rememberSaveable { mutableStateOf(DayPeriod.ANY) }
 
     // Ao registrar uma refeição, mostra a análise dela.
     var lastSeenMealId by remember { mutableStateOf(state.lastMeal?.id) }
@@ -123,6 +138,7 @@ fun DashboardContent(
         val id = state.lastMeal?.id
         if (id != null && lastSeenMealId != null && id != lastSeenMealId && tab == DashboardTab.LOG) {
             selectedMealId = null
+            backTo = DashboardTab.FASTING
             tab = DashboardTab.ANALYSIS
         }
         lastSeenMealId = id
@@ -134,11 +150,14 @@ fun DashboardContent(
     }
     val actions = TabActions(
         goTo = select,
-        openMeal = { meal -> selectedMealId = meal.id; tab = DashboardTab.ANALYSIS },
+        openMeal = { meal -> selectedMealId = meal.id; if (tab != DashboardTab.ANALYSIS) backTo = tab; tab = DashboardTab.ANALYSIS },
+        back = { tab = backTo },
         requestDelete = { pendingDelete = it },
         onInputChange = onInputChange,
         onSubmit = onSubmit,
         onSaveProfile = onSaveProfile,
+        period = period,
+        setPeriod = { period = it },
     )
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Metabol.colors.background)) {
@@ -170,7 +189,10 @@ fun DashboardContent(
             confirmLabel = "Apagar",
             onConfirm = {
                 pendingDelete = null
-                if (selectedMealId == meal.id) selectedMealId = null
+                if (selectedMealId == meal.id || (tab == DashboardTab.ANALYSIS && selectedMealId == null)) {
+                    selectedMealId = null
+                    if (tab == DashboardTab.ANALYSIS) tab = backTo
+                }
                 onDeleteMeal(meal)
             },
             onDismiss = { pendingDelete = null },
@@ -182,9 +204,12 @@ private class TabActions(
     val goTo: (DashboardTab) -> Unit,
     val openMeal: (Meal) -> Unit,
     val requestDelete: (Meal) -> Unit,
+    val back: () -> Unit,
     val onInputChange: (String) -> Unit,
     val onSubmit: () -> Unit,
     val onSaveProfile: (UserProfile) -> Unit,
+    val period: DayPeriod,
+    val setPeriod: (DayPeriod) -> Unit,
 )
 
 /** Conteúdo de uma aba: título grande + seções. Cada aba tem sua própria posição de rolagem. */
@@ -204,11 +229,14 @@ private fun TabPage(
             modifier,
             state = listState,
             contentPadding = PaddingValues(start = gutter, end = gutter, top = Spacing.xs, bottom = Spacing.xxxl),
-            verticalArrangement = Arrangement.spacedBy(Spacing.section),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val w = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()
-            item(key = "title") { LargeTitle(tab, w.padding(top = if (wide) Spacing.l else Spacing.xs)) }
+            item(key = "title") {
+                if (tab == DashboardTab.ANALYSIS) DetailHeader(state, selectedMealId, actions, w.padding(top = if (wide) Spacing.l else Spacing.xs))
+                else LargeTitle(tab, w.padding(top = if (wide) Spacing.l else Spacing.xs))
+            }
             when (tab) {
                 DashboardTab.FASTING -> fastingTab(state, actions, w)
                 DashboardTab.LOG -> logTab(state, actions, w)
@@ -226,10 +254,17 @@ private fun LazyListScope.fastingTab(state: DashboardUiState, actions: TabAction
             status = state.fasting,
             completedFasts = state.completedFasts,
             modifier = w,
-            title = if (state.fasting != null) "Em andamento" else "Agora",
         ) }
     if (state.fasting == null) {
         item(key = "cta") { PrimaryButton("Registrar refeição", onClick = { actions.goTo(DashboardTab.LOG) }, modifier = w) }
+    }
+    state.lastMeal?.let { meal ->
+        item(key = "last-meal") {
+            Column(w) {
+                SectionTitle("Última refeição", "Ver todas") { actions.goTo(DashboardTab.HISTORY) }
+                MealHistoryItem(meal = meal, onDelete = { actions.requestDelete(meal) }, onClick = { actions.openMeal(meal) })
+            }
+        }
     }
 }
 
@@ -264,7 +299,7 @@ private fun LazyListScope.analysisTab(state: DashboardUiState, selectedMealId: L
     }
     val isLatest = meal.id == state.lastMeal?.id
     item(key = "impact-${meal.id}") {
-        MealImpactCard(meal, w, title = if (isLatest) "Última refeição" else "Refeição")
+        MealImpactCard(meal, w, title = if (isLatest) "Última refeição" else null)
     }
     item(key = "disclaimer") { Disclaimer(w) }
 }
@@ -282,18 +317,82 @@ private fun LazyListScope.historyTab(state: DashboardUiState, actions: TabAction
         }
         return
     }
-    item(key = "history") {
-        GroupSection(
-            title = null,
-            footer = "Toque em uma refeição para ver a análise completa.",
-            contentPadding = 0.dp,
-            modifier = w,
-        ) {
-            state.recentMeals.forEachIndexed { i, meal ->
-                if (i > 0) Hairline(startInset = 36.dp)
-                MealHistoryItem(meal = meal, onDelete = { actions.requestDelete(meal) }, onClick = { actions.openMeal(meal) })
-            }
+    item(key = "chart") { WeeklyCaloriesChart(state.recentMeals, System.currentTimeMillis(), w) }
+    item(key = "filters") {
+        Column(w) {
+            SectionTitle("Refeições")
+            FilterChips(DayPeriod.entries, actions.period, { it.label }, actions.setPeriod)
         }
+    }
+    val meals = state.recentMeals.filter { actions.period.matches(it.timestamp) }
+    if (meals.isEmpty()) {
+        item(key = "none") {
+            Text(
+                "Nenhuma refeição neste período.",
+                style = MetabolText.subheadline,
+                color = Metabol.colors.secondaryLabel,
+                textAlign = TextAlign.Center,
+                modifier = w,
+            )
+        }
+    }
+    meals.forEach { meal ->
+        item(key = "meal-${meal.id}") {
+            MealHistoryItem(meal = meal, onDelete = { actions.requestDelete(meal) }, onClick = { actions.openMeal(meal) }, modifier = w.padding(bottom = 0.dp))
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = Spacing.xxs, end = Spacing.xxs, bottom = Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MetabolText.title3, fontWeight = FontWeight.Bold, color = Metabol.colors.label, modifier = Modifier.weight(1f).semantics { heading() })
+        if (action != null && onAction != null) {
+            Text(
+                action,
+                style = MetabolText.subheadline,
+                fontWeight = FontWeight.Medium,
+                color = Metabol.colors.accent,
+                modifier = Modifier.clip(Shape.capsule).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 6.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+/** Cabeçalho da tela de detalhe: voltar · título centralizado · apagar (como "Progress" nas referências). */
+@Composable
+private fun DetailHeader(state: DashboardUiState, selectedMealId: Long?, actions: TabActions, modifier: Modifier) {
+    val meal = selectedMealId?.let { id -> state.recentMeals.firstOrNull { it.id == id } } ?: state.lastMeal
+    Box(modifier.height(Size.minTouch)) {
+        RoundIconButton(TabIcons.Back, "Voltar", actions.back, Modifier.align(Alignment.CenterStart))
+        Text(
+            "Análise",
+            style = MetabolText.headline,
+            color = Metabol.colors.label,
+            modifier = Modifier.align(Alignment.Center).semantics { heading() },
+        )
+        if (meal != null) {
+            RoundIconButton(TabIcons.Trash, "Apagar refeição", { actions.requestDelete(meal) }, Modifier.align(Alignment.CenterEnd))
+        }
+    }
+}
+
+@Composable
+private fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Metabol.colors
+    Box(
+        modifier
+            .size(Size.minTouch)
+            .softShadow(CircleShape, 10.dp)
+            .clip(CircleShape)
+            .background(c.groupedSurface)
+            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = description, tint = c.label, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -301,12 +400,8 @@ private fun LazyListScope.historyTab(state: DashboardUiState, actions: TabAction
 private fun LargeTitle(tab: DashboardTab, modifier: Modifier) {
     Column(modifier.padding(horizontal = Spacing.xxs)) {
         if (tab == DashboardTab.FASTING) {
-            Text(
-                formatLongDate(System.currentTimeMillis()).uppercase(),
-                style = MetabolText.footnote,
-                fontWeight = FontWeight.SemiBold,
-                color = Metabol.colors.secondaryLabel,
-            )
+            DatePill()
+            Spacer(Modifier.height(Spacing.s))
         }
         Text(
             tab.title,
@@ -314,6 +409,30 @@ private fun LargeTitle(tab: DashboardTab, modifier: Modifier) {
             color = Metabol.colors.label,
             modifier = Modifier.semantics { heading() },
         )
+    }
+}
+
+/** Cápsula de data ("3  dezembro"), como no topo da tela inicial das referências. */
+@Composable
+private fun DatePill() {
+    val c = Metabol.colors
+    val cal = java.util.Calendar.getInstance()
+    val month = java.text.SimpleDateFormat("MMMM", java.util.Locale("pt", "BR")).format(cal.time)
+    val weekday = java.text.SimpleDateFormat("EEEE", java.util.Locale("pt", "BR")).format(cal.time)
+    Row(
+        Modifier
+            .softShadow(Shape.capsule, 8.dp)
+            .clip(Shape.capsule)
+            .background(c.groupedSurface)
+            .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(30.dp).clip(CircleShape).background(c.accentSoft), contentAlignment = Alignment.Center) {
+            Text("${cal.get(java.util.Calendar.DAY_OF_MONTH)}", style = MetabolText.subheadline, fontWeight = FontWeight.Bold, color = c.accent)
+        }
+        Spacer(Modifier.width(Spacing.xs))
+        Text("${month.replaceFirstChar { it.uppercase() }} · $weekday", style = MetabolText.subheadline, fontWeight = FontWeight.Medium, color = c.label)
     }
 }
 
@@ -345,22 +464,32 @@ private fun Disclaimer(modifier: Modifier) {
     )
 }
 
-/** Barra de abas inferior no estilo iOS: fundo do grupo, linha fina no topo, ícone + rótulo. */
+/** Abas da barra inferior; o botão central "+" abre o registro. */
+private val BarTabs = listOf(DashboardTab.FASTING, DashboardTab.HISTORY, null, DashboardTab.PROJECTION, DashboardTab.METHOD)
+
+/** Barra de abas inferior: superfície clara, ícones de linha e botão "+" flutuante no centro. */
 @Composable
 private fun TabBar(selected: DashboardTab, onSelect: (DashboardTab) -> Unit) {
     val c = Metabol.colors
-    Column(Modifier.fillMaxWidth().background(c.groupedSurface.copy(alpha = 0.97f))) {
-        Hairline()
+    Box(Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .padding(top = 14.dp)
+                .softShadow(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), 24.dp)
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(c.groupedSurface)
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .height(56.dp)
+                .height(64.dp)
                 .selectableGroup(),
         ) {
-            DashboardTab.entries.forEach { t ->
-                val active = t == selected
-                val tint = if (active) c.accent else c.secondaryLabel
+            BarTabs.forEach { t ->
+                if (t == null) {
+                    Spacer(Modifier.weight(1f))
+                    return@forEach
+                }
+                val active = t == selected || (t == DashboardTab.HISTORY && selected == DashboardTab.ANALYSIS)
+                val tint = if (active) c.accent else c.tertiaryLabel
                 Column(
                     Modifier
                         .weight(1f)
@@ -370,17 +499,40 @@ private fun TabBar(selected: DashboardTab, onSelect: (DashboardTab) -> Unit) {
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Icon(t.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
                         t.label,
-                        style = MetabolText.caption2.copy(fontSize = 10.sp),
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                        color = tint,
+                        style = MetabolText.caption2,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (active) c.accent else c.secondaryLabel,
                         maxLines = 1,
                     )
                 }
             }
         }
+        AddButton(
+            active = selected == DashboardTab.LOG,
+            onClick = { onSelect(DashboardTab.LOG) },
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+    }
+}
+
+/** Botão circular "+" em destaque (registrar refeição). */
+@Composable
+private fun AddButton(active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Metabol.colors
+    Box(
+        modifier
+            .size(58.dp)
+            .shadow(16.dp, CircleShape, ambientColor = c.accent, spotColor = c.accent)
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(c.accent, lerp(c.accent, c.accentEnd, 0.45f))))
+            .selectable(selected = active, role = Role.Tab, onClick = onClick)
+            .semantics { contentDescription = "Registrar refeição" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(TabIcons.Plus, contentDescription = null, tint = c.onAccent, modifier = Modifier.size(26.dp))
     }
 }
 
@@ -404,14 +556,15 @@ private fun Sidebar(selected: DashboardTab, onSelect: (DashboardTab) -> Unit) {
                 color = c.label,
                 modifier = Modifier.padding(start = Spacing.xs, bottom = Spacing.m),
             )
-            DashboardTab.entries.forEach { t ->
-                val active = t == selected
+            PrimaryButton("+  Registrar refeição", onClick = { onSelect(DashboardTab.LOG) }, modifier = Modifier.padding(bottom = Spacing.m))
+            BarTabs.filterNotNull().forEach { t ->
+                val active = t == selected || (t == DashboardTab.HISTORY && selected == DashboardTab.ANALYSIS)
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 40.dp)
+                        .heightIn(min = 44.dp)
                         .clip(Shape.small)
-                        .background(if (active) c.accent.copy(alpha = if (c.isDark) 0.22f else 0.14f) else Color.Transparent)
+                        .background(if (active) c.accentSoft else Color.Transparent)
                         .selectable(selected = active, role = Role.Tab, onClick = { onSelect(t) })
                         .padding(horizontal = Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
@@ -422,7 +575,7 @@ private fun Sidebar(selected: DashboardTab, onSelect: (DashboardTab) -> Unit) {
                         t.title,
                         style = MetabolText.subheadline,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                        color = c.label,
+                        color = if (active) c.accent else c.label,
                     )
                 }
             }
@@ -437,7 +590,7 @@ private fun MetabolSnackbarHost(state: SnackbarHostState) {
         Snackbar(
             data,
             shape = Shape.alert,
-            containerColor = if (Metabol.colors.isDark) Color(0xFF2C2C2E) else Color(0xFF1C1C1E),
+            containerColor = if (Metabol.colors.isDark) Metabol.colors.fill else Metabol.colors.label,
             contentColor = Color.White,
             modifier = Modifier.padding(horizontal = Spacing.m),
         )

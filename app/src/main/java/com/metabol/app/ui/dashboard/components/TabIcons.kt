@@ -68,4 +68,17 @@ object TabIcons {
     val Projection: ImageVector by lazy {
         icon("Projeção", "M3.5,6.5 L9.5,12.5 L13,9 L20.5,16.5", "M15,16.5 H20.5 V11")
     }
+
+    // Ícones de conteúdo (cartões, estatísticas, cabeçalhos)
+    val Meal: ImageVector by lazy { icon("Refeição", "M7,3 V9 A2,2 0 0,0 11,9 V3", "M9,3 V21", "M17,21 V3 C15,4.5 14.5,8 14.5,11 C14.5,12.5 15.5,13 17,13") }
+    val Flame: ImageVector by lazy { icon("Chama", "M12,3 C13,6.5 17.5,8.5 17.5,14 A5.5,5.5 0 0,1 6.5,14 C6.5,11 8,9.5 9,8.5 C9.3,10.3 10.2,11.3 11.2,11.6 C10.6,8.5 11,5.5 12,3 Z") }
+    val Protein: ImageVector by lazy { icon("Proteína", "M6.5,7.5 V16.5", "M17.5,7.5 V16.5", "M3.5,10 V14", "M20.5,10 V14", "M6.5,12 H17.5") }
+    val Spark: ImageVector by lazy { icon("Cetose", "M12,3 L13.8,10.2 L21,12 L13.8,13.8 L12,21 L10.2,13.8 L3,12 L10.2,10.2 Z") }
+    val Check: ImageVector by lazy { icon("Concluído", "M5,12.5 L10,17.5 L19,7") }
+    val Bolt: ImageVector by lazy { icon("Energia", "M13,3 L5,13.5 H11.5 L10.5,21 L19,10 H12.5 Z") }
+    val Clock: ImageVector by lazy { icon("Horário", "M12,3.5 A8.5,8.5 0 1,1 11.99,3.5 Z", "M12,7.5 V12 H15.5") }
+    val Plus: ImageVector by lazy { icon("Adicionar", "M12,5 V19", "M5,12 H19") }
+    val Back: ImageVector by lazy { icon("Voltar", "M15,5 L8,12 L15,19") }
+    val Trash: ImageVector by lazy { icon("Apagar", "M4.5,7 H19.5", "M9.5,7 V4.5 H14.5 V7", "M6.5,7 L7.5,20 H16.5 L17.5,7", "M10,11 V16", "M14,11 V16") }
+    val Drop: ImageVector by lazy { icon("Insulina", "M12,3.5 C12,3.5 6,10 6,14.5 A6,6 0 0,0 18,14.5 C18,10 12,3.5 12,3.5 Z") }
 }

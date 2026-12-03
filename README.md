@@ -153,16 +153,20 @@ validado por *structured outputs*. Sem chave configurada, o app funciona 100% of
 
 ## 3. Navegação e telas
 
-O app é organizado em **abas**, uma função por tela: barra de abas inferior no celular (estilo iOS) e barra
-lateral em telas a partir de 900 dp (estilo macOS). O conteúdo fica numa coluna de leitura de até 640 dp.
+O app é organizado em **abas**, uma função por tela. No celular, a barra inferior tem Jejum, Histórico,
+Projeção e Método, com um **botão "+" flutuante no centro** para registrar refeição; a partir de 900 dp vira
+barra lateral com o botão "Registrar refeição" no topo. O conteúdo fica numa coluna de leitura de até 640 dp.
 
-1. **Jejum** — anel de progresso até a cetose com o tempo decorrido, fase atual, contagem para queima de
-   gordura e cetose, e o cronograma das fases com o **horário real** de início. Sem jejum ativo, leva ao registro.
-2. **Registrar** — campo de texto livre, sugestões e **pré-visualização ao vivo** (itens, kcal, CG, impacto
-   insulínico). Ao registrar, o app abre a análise da refeição.
-3. **Análise** — kcal, barra de macros, IG médio e CG, **medidor de impacto insulínico**, origem do estímulo
-   (carbo × proteína/laticínios), nota para laticínios e a lista de **alimentos**.
-4. **Histórico** — refeições anteriores; tocar abre a análise daquela refeição. Apagar pede **confirmação** e,
+1. **Jejum** — data em cápsula, cartão do cronômetro com **anel em degradê** até a cetose e a fase atual,
+   grade 2 × 2 de estatísticas (tempo até queima de gordura e cetose, início do jejum, jejuns concluídos),
+   cronograma das fases com o **horário real** de início e a última refeição.
+2. **Registrar** (botão "+") — campo de texto livre, sugestões e **pré-visualização ao vivo** (itens, kcal, CG,
+   impacto insulínico). Ao registrar, o app abre a análise da refeição.
+3. **Análise** (tela de detalhe, com voltar e apagar no topo) — kcal e barra de macros, grade com carga
+   glicêmica, IG médio, carga insulinêmica e proteína, **medidor de impacto insulínico**, origem do estímulo
+   e a lista de **alimentos**.
+4. **Histórico** — gráfico de **calorias da semana**, filtros por período (Todas · Manhã · Tarde · Noite) e um
+   cartão por refeição com etiquetas de impacto e CG; tocar abre a análise. Apagar pede **confirmação** e,
    se a refeição iniciou o jejum em andamento, avisa que o cronômetro também será apagado.
 5. **Projeção** — perfil (idade, sexo, altura, peso, atividade; salvo só no aparelho) e dois modos:
    - *Previsão*: protocolo 14:10, 16:8, 18:6 ou 20:4 por N dias → perda estimada (gordura + água), déficit e
@@ -180,17 +184,21 @@ cuida só da navegação entre abas; aceita `initialTab` para previews.
 
 ### Design system (`ui/theme/`)
 
-Baseado nas Apple Human Interface Guidelines, implementado em Compose (sem fontes ou bibliotecas extras):
+Visual claro e suave: fundo lavanda, cartões brancos com cantos de 22 dp e sombra difusa tingida de
+violeta, um único acento violeta com degradê para rosa (anel, barras, botão "+"), chips em cápsula e ícones
+em quadrados tingidos. No modo escuro, fundo azul-noite e cartões elevados por tom, sem sombra. Tudo em
+Compose, sem fontes ou bibliotecas extras.
 
 | Token | Arquivo | Conteúdo |
 |---|---|---|
-| Cores | `Color.kt` | `MetabolPalette` semântica (fundo, grupo, preenchimentos, separador, 3 níveis de texto, ação, destrutivo e cores de sistema), versões clara e escura. Acesso: `Metabol.colors`. |
-| Tipografia | `Type.kt` | `MetabolText`: escala do iOS (Large Title 34 → Caption 2 11) + números tabulares para cronômetro e kcal. |
-| Espaçamento e forma | `Dimens.kt` | `Spacing` (grade de 4 pt), `Shape` (grupo 16, controle 12, cápsula), `Size` (toque mínimo 44, botão 50, linha fina 0,5). |
+| Cores | `Color.kt` | `MetabolPalette` semântica (fundo, cartão, preenchimentos, separador, sombra, 3 níveis de texto, acento + fim do degradê + tom suave, destrutivo e cores de significado), versões clara e escura. Acesso: `Metabol.colors`. |
+| Tipografia | `Type.kt` | `MetabolText`: escala Large Title 34 → Caption 2 11 + números tabulares para cronômetro e kcal. |
+| Espaçamento e forma | `Dimens.kt` | `Spacing` (grade de 4 pt), `Shape` (cartão 22, controle 16, pequeno 12, cápsula), `Size` (toque mínimo 44, botão 54, quadrado de ícone 44). |
+| Componentes | `components/DesignSystem.kt` | `Group`/`GroupSection`, `StatTile`/`StatGrid`, `IconTile`, `FilterChips`, `PrimaryButton`, `SecondaryButton`, `Pill`, `ConfirmAlert`. |
 | Tema | `Theme.kt` | `MetabolTheme` segue o modo do sistema e mapeia os tokens para o Material 3. |
 
-Regras: componentes não usam hexadecimais nem números soltos; cor só comunica significado (fase, impacto,
-macro); o verde de ação aparece apenas em controles.
+Regras: componentes não usam hexadecimais nem números soltos; cores de significado (fase, impacto, macro)
+só comunicam estado; o violeta é a cor de ação e de destaque.
 
 ## 4. Como rodar no Android Studio
 

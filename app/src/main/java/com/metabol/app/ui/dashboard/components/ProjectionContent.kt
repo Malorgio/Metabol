@@ -403,7 +403,7 @@ fun <T> Segmented(options: List<T>, selected: T, text: (T) -> String, modifier: 
                     .fillMaxHeight()
                     .then(if (active) Modifier.shadow(1.dp, Shape.small) else Modifier)
                     .clip(Shape.small)
-                    .background(if (active) (if (c.isDark) Color(0xFF636366) else Color.White) else Color.Transparent)
+                    .background(if (active) (if (c.isDark) c.accentSoft else c.groupedSurface) else Color.Transparent)
                     .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(option) }),
                 contentAlignment = Alignment.Center,
             ) {

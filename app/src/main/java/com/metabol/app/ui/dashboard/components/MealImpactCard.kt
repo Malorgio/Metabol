@@ -53,21 +53,32 @@ fun glycemicIndexLevel(gi: Double): ImpactLevel = when {
 
 /** Seção "Última refeição": calorias, macros, índices glicêmicos, impacto insulínico e alimentos. */
 @Composable
-fun MealImpactCard(meal: Meal, modifier: Modifier = Modifier, title: String = "Última refeição") {
+fun MealImpactCard(meal: Meal, modifier: Modifier = Modifier, title: String? = "Última refeição") {
     val m = meal.metrics
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
-        GroupSection(title = title, trailing = formatDayTime(meal.timestamp), contentPadding = Spacing.l) {
-            Text(
-                meal.rawInput.replaceFirstChar { it.uppercase() },
-                style = MetabolText.headline,
-                color = Metabol.colors.label,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(Spacing.s))
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+        Group(contentPadding = Spacing.l) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(TabIcons.Meal, m.insulinImpact.color())
+                Spacer(Modifier.width(Spacing.s))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        meal.rawInput.replaceFirstChar { it.uppercase() },
+                        style = MetabolText.headline,
+                        color = Metabol.colors.label,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        if (title != null) "$title · ${formatDayTime(meal.timestamp)}" else formatDayTime(meal.timestamp),
+                        style = MetabolText.footnote,
+                        color = Metabol.colors.secondaryLabel,
+                    )
+                }
+            }
+            Spacer(Modifier.height(Spacing.l))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
-                    Text(m.totalKcal.fmt0(), style = MetabolText.numeralLarge, color = Metabol.colors.label)
+                    Text(m.totalKcal.fmt0(), style = MetabolText.numeralLarge, fontWeight = FontWeight.Bold, color = Metabol.colors.label)
                     Text(
                         " kcal",
                         style = MetabolText.title3,
@@ -79,33 +90,26 @@ fun MealImpactCard(meal: Meal, modifier: Modifier = Modifier, title: String = "�
             }
             Spacer(Modifier.height(Spacing.m))
             MacroBar(m)
+        }
 
-            Spacer(Modifier.height(Spacing.l))
-            Hairline()
-            Spacer(Modifier.height(Spacing.m))
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                val hasCarbs = m.netCarbs > 0
-                val giLevel = if (hasCarbs) glycemicIndexLevel(m.averageGlycemicIndex) else null
-                Metric(
-                    label = "IG médio",
-                    value = if (hasCarbs) m.averageGlycemicIndex.fmt0() else "—",
-                    qualifier = giLevel?.label ?: "Sem carboidratos",
-                    qualifierColor = giLevel?.color() ?: Metabol.colors.secondaryLabel,
-                    modifier = Modifier.weight(1f),
-                )
-                VerticalHairline()
-                Metric(
-                    label = "Carga glicêmica",
-                    value = m.glycemicLoad.fmt1(),
-                    qualifier = m.glycemicLoadLevel.label,
-                    qualifierColor = m.glycemicLoadLevel.color(),
-                    modifier = Modifier.weight(1f).padding(start = Spacing.m),
-                )
-            }
+        val hasCarbs = m.netCarbs > 0
+        val giLevel = if (hasCarbs) glycemicIndexLevel(m.averageGlycemicIndex) else null
+        StatGrid(
+            tiles = listOf(
+                { mod -> StatTile(TabIcons.Bolt, m.glycemicLoadLevel.color(), m.glycemicLoad.fmt1(), "Carga glicêmica · ${m.glycemicLoadLevel.label.lowercase()}", mod) },
+                { mod ->
+                    StatTile(
+                        TabIcons.Analysis, giLevel?.color() ?: Metabol.colors.secondaryLabel,
+                        if (hasCarbs) m.averageGlycemicIndex.fmt0() else "—",
+                        if (giLevel != null) "IG médio · ${giLevel.label.lowercase()}" else "IG médio · sem carboidratos", mod,
+                    )
+                },
+                { mod -> StatTile(TabIcons.Drop, m.insulinImpact.color(), m.insulinLoad.fmt0(), "Carga insulinêmica · ${m.insulinImpact.label.lowercase()}", mod, highlighted = true) },
+                { mod -> StatTile(TabIcons.Protein, Metabol.colors.protein, "${m.protein.fmt0()} g", "Proteína", mod) },
+            ),
+        )
 
-            Spacer(Modifier.height(Spacing.m))
-            Hairline()
-            Spacer(Modifier.height(Spacing.m))
+        GroupSection(title = "Impacto insulínico", contentPadding = Spacing.l) {
             InsulinImpactMeter(m)
         }
 

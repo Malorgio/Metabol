@@ -19,7 +19,7 @@ object Spacing {
     val screenGutterWide = 24.dp
 
     /** Espaço entre seções de uma lista agrupada. */
-    val section = 32.dp
+    val section = 28.dp
 
     /** Recuo do texto dentro de um grupo (também é o recuo do separador). */
     val rowInset = 16.dp
@@ -28,22 +28,24 @@ object Spacing {
 /** Geometria: raios e tamanhos mínimos. */
 object Shape {
     /** Contêiner de grupo (cartão). */
-    val group = RoundedCornerShape(16.dp)
+    val group = RoundedCornerShape(22.dp)
     /** Controles: campo de texto, botão. */
-    val control = RoundedCornerShape(12.dp)
+    val control = RoundedCornerShape(16.dp)
     /** Peças pequenas: tile de métrica, nota. */
-    val small = RoundedCornerShape(10.dp)
+    val small = RoundedCornerShape(12.dp)
     val capsule = RoundedCornerShape(percent = 50)
     /** Alerta modal. */
-    val alert = RoundedCornerShape(14.dp)
+    val alert = RoundedCornerShape(20.dp)
 }
 
 object Size {
     /** Área mínima de toque (HIG: 44 × 44 pt). */
     val minTouch = 44.dp
-    val buttonHeight = 50.dp
+    val buttonHeight = 54.dp
     val rowMinHeight = 44.dp
     val icon = 20.dp
     val iconSmall = 16.dp
     val hairline = 0.5.dp
+    /** Quadrado tingido que envolve ícones em cartões e linhas. */
+    val iconTile = 44.dp
 }

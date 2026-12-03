@@ -33,7 +33,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -95,7 +104,7 @@ fun GroupSection(
     }
 }
 
-/** Contêiner elevado sobre o fundo da tela. Sem sombra nem borda: a separação vem do tom. */
+/** Cartão branco com cantos generosos e sombra suave tingida de violeta (sem sombra no escuro). */
 @Composable
 fun Group(
     modifier: Modifier = Modifier,
@@ -105,11 +114,19 @@ fun Group(
     Column(
         modifier
             .fillMaxWidth()
+            .softShadow(Shape.group)
             .clip(Shape.group)
             .background(Metabol.colors.groupedSurface)
             .padding(contentPadding),
         content = content,
     )
+}
+
+/** Sombra difusa dos cartões. */
+@Composable
+fun Modifier.softShadow(shape: androidx.compose.ui.graphics.Shape, elevation: Dp = 18.dp): Modifier {
+    val c = Metabol.colors
+    return if (c.isDark) this else shadow(elevation, shape, clip = false, ambientColor = c.shadow, spotColor = c.shadow)
 }
 
 /** Separador fino, recuado à esquerda como nas listas do iOS. */
@@ -217,9 +234,13 @@ fun PrimaryButton(
         modifier
             .fillMaxWidth()
             .height(Size.buttonHeight)
-            .alpha(if (pressed) 0.75f else 1f)
+            .alpha(if (pressed) 0.8f else 1f)
+            .then(
+                if (enabled || loading) Modifier.shadow(14.dp, Shape.control, ambientColor = c.accent.copy(alpha = 0.5f), spotColor = c.accent.copy(alpha = 0.5f))
+                else Modifier,
+            )
             .clip(Shape.control)
-            .background(if (enabled || loading) c.accent else c.fill)
+            .background(if (enabled || loading) Brush.horizontalGradient(listOf(c.accent, c.accent.blend(c.accentEnd, 0.35f))) else SolidColor(c.fill))
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -284,7 +305,7 @@ fun ConfirmAlert(
             Modifier
                 .widthIn(min = 270.dp, max = 300.dp)
                 .clip(Shape.alert)
-                .background(if (c.isDark) Color(0xFF2C2C2E) else Color(0xFFF7F7F7)),
+                .background(c.groupedSurface),
         ) {
             Column(
                 Modifier.fillMaxWidth().padding(start = Spacing.m, end = Spacing.m, top = Spacing.l, bottom = Spacing.m),
@@ -302,11 +323,11 @@ fun ConfirmAlert(
             }
             Hairline()
             Row(Modifier.fillMaxWidth().height(Size.minTouch)) {
-                AlertAction(dismissLabel, c.blue, bold = true, onClick = onDismiss, modifier = Modifier.weight(1f))
+                AlertAction(dismissLabel, c.accent, bold = true, onClick = onDismiss, modifier = Modifier.weight(1f))
                 VerticalHairline()
                 AlertAction(
                     confirmLabel,
-                    if (destructive) c.destructive else c.blue,
+                    if (destructive) c.destructive else c.accent,
                     bold = false,
                     onClick = onConfirm,
                     modifier = Modifier.weight(1f),
@@ -323,5 +344,102 @@ private fun AlertAction(text: String, color: Color, bold: Boolean, onClick: () -
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = MetabolText.body, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, color = color)
+    }
+}
+
+private fun Color.blend(other: Color, t: Float): Color = lerp(this, other, t)
+
+/** Botão secundário: fundo violeta claro e texto no acento (como "Finish" nas referências). */
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Metabol.colors
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(Size.buttonHeight)
+            .clip(Shape.control)
+            .background(c.accentSoft)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MetabolText.headline, color = c.accent)
+    }
+}
+
+/** Fileira rolável de chips de filtro (Todas · Manhã · Tarde · Noite). */
+@Composable
+fun <T> FilterChips(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val c = Metabol.colors
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        options.forEach { o ->
+            val active = o == selected
+            Text(
+                label(o),
+                style = MetabolText.subheadline,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (active) c.accent else c.secondaryLabel,
+                modifier = Modifier
+                    .clip(Shape.capsule)
+                    .background(if (active) c.accentSoft else c.groupedSurface)
+                    .then(if (active) Modifier else Modifier.border(1.dp, c.separator, Shape.capsule))
+                    .selectable(selected = active, role = Role.RadioButton, onClick = { onSelect(o) })
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            )
+        }
+    }
+}
+
+/** Ícone de linha dentro de um quadrado arredondado tingido com a própria cor. */
+@Composable
+fun IconTile(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = Size.iconTile) {
+    Box(
+        modifier.size(size).clip(Shape.small).background(tint.copy(alpha = if (Metabol.colors.isDark) 0.2f else 0.12f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
+    }
+}
+
+/**
+ * Bloco de estatística (ícone, valor em destaque, legenda) para grades 2 × 2.
+ * [highlighted] tinge o fundo com a cor do ícone, para o item mais importante.
+ */
+@Composable
+fun StatTile(
+    icon: ImageVector,
+    tint: Color,
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+) {
+    val c = Metabol.colors
+    Column(
+        modifier
+            .softShadow(Shape.group, 12.dp)
+            .clip(Shape.group)
+            .background(if (highlighted) lerp(c.groupedSurface, tint, if (c.isDark) 0.16f else 0.08f) else c.groupedSurface)
+            .padding(Spacing.m),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(Spacing.s))
+        Text(value, style = MetabolText.title3.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = if (highlighted) tint else c.label, maxLines = 1)
+        Text(label, style = MetabolText.footnote, color = if (highlighted) tint.copy(alpha = 0.75f) else c.secondaryLabel, maxLines = 2)
+    }
+}
+
+/** Grade de duas colunas de [StatTile]s com altura igual por linha. */
+@Composable
+fun StatGrid(modifier: Modifier = Modifier, tiles: List<@Composable (Modifier) -> Unit>) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        tiles.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                row.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
     }
 }
