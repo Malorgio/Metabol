@@ -28,11 +28,31 @@ interface MetabolStore {
      */
     suspend fun logMeal(analysis: MealAnalysis, timestamp: Long = System.currentTimeMillis()): LogResult
 
-    /** Apaga a refeição (e o jejum que ela iniciou); se não sobrar jejum ativo, reabre o anterior. */
+    /**
+     * Apaga a refeição (e o jejum que ela iniciou). Se era a refeição do jejum em andamento,
+     * reabre o jejum anterior para o cronômetro não sumir.
+     */
     suspend fun deleteMeal(mealId: Long)
+
+    /** Inicia um jejum manualmente em [at] (ex.: "comecei há 1 h"), encerrando o atual, se houver. */
+    suspend fun startFast(at: Long): FastingSession
+
+    /** Encerra o jejum em andamento em [at]. Sem efeito se não houver jejum ativo. */
+    suspend fun endFast(at: Long)
 }
 
 object FastingSessionFactory {
+    /** Jejum iniciado à mão, sem refeição: usa o plano de uma refeição típica. */
+    fun manual(at: Long): FastingSession = FastingSession(
+        id = 0,
+        mealId = null,
+        startTime = at,
+        endTime = null,
+        plan = FastingEngine.planForIntensity(FastingEngine.MANUAL_INTENSITY),
+        glycemicLoad = 0.0,
+        insulinLoad = 0.0,
+    )
+
     /** Jejum iniciado por esta refeição, ou `null` se ela não quebra o jejum. */
     fun forMeal(analysis: MealAnalysis, mealId: Long, timestamp: Long): FastingSession? {
         if (analysis.metrics.isFastingSafe) return null

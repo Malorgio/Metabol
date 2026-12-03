@@ -19,6 +19,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
 import com.metabol.app.domain.model.MetabolicPhase
+import com.metabol.app.ui.dashboard.common.DashboardActions
 import com.metabol.app.ui.dashboard.common.DashboardContent
 import com.metabol.app.ui.dashboard.common.DashboardPresenter
 import com.metabol.app.ui.theme.MetabolTheme
@@ -46,6 +47,16 @@ fun main() {
         profileStore = container.profileStore,
         // No desktop o cronômetro continua rodando com a janela minimizada (para notificar fases).
         started = SharingStarted.Eagerly,
+    )
+
+    val actions = DashboardActions(
+        onInputChange = presenter::onInputChange,
+        onSubmit = { presenter.submitMeal(it) },
+        onDeleteMeal = presenter::deleteMeal,
+        onSaveProfile = presenter::saveProfile,
+        onStartFast = { presenter.startFast(it) },
+        onEndFast = presenter::endFast,
+        onSaveFastingGoal = presenter::saveFastingGoal,
     )
 
     application {
@@ -110,10 +121,7 @@ fun main() {
                 DashboardContent(
                     state = state,
                     snackbarHostState = snackbar,
-                    onInputChange = presenter::onInputChange,
-                    onSubmit = presenter::submitMeal,
-                    onDeleteMeal = presenter::deleteMeal,
-                    onSaveProfile = presenter::saveProfile,
+                    actions = actions,
                 )
             }
         }

@@ -4,6 +4,7 @@ import android.content.Context
 import com.metabol.app.data.store.ProfileStore
 import com.metabol.app.domain.model.ActivityLevel
 import com.metabol.app.domain.model.BiologicalSex
+import com.metabol.app.domain.model.FastingProtocol
 import com.metabol.app.domain.model.UserProfile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,16 @@ class PreferencesProfileStore(context: Context) : ProfileStore {
     private val state = MutableStateFlow(read())
 
     override val profile: StateFlow<UserProfile?> = state
+
+    private val goalState = MutableStateFlow(
+        prefs.getString("fasting_goal", null)?.let { n -> FastingProtocol.entries.firstOrNull { it.name == n } } ?: FastingProtocol.P16_8,
+    )
+    override val fastingGoal: StateFlow<FastingProtocol> = goalState
+
+    override suspend fun saveFastingGoal(protocol: FastingProtocol) {
+        prefs.edit().putString("fasting_goal", protocol.name).apply()
+        goalState.value = protocol
+    }
 
     override suspend fun save(profile: UserProfile) {
         prefs.edit()

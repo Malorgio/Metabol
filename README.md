@@ -153,52 +153,57 @@ validado por *structured outputs*. Sem chave configurada, o app funciona 100% of
 
 ## 3. Navegação e telas
 
-O app é organizado em **abas**, uma função por tela. No celular, a barra inferior tem Jejum, Histórico,
-Projeção e Método, com um **botão "+" flutuante no centro** para registrar refeição; a partir de 900 dp vira
-barra lateral com o botão "Registrar refeição" no topo. O conteúdo fica numa coluna de leitura de até 640 dp.
+O app tem **quatro abas** no celular (Hoje · Progresso · **+** · Metas · Perfil). O botão "+" central abre uma
+folha de ações: **Registrar refeição** e **Iniciar jejum** (ou **Encerrar jejum**, se houver um em andamento).
+A partir de 900 dp a navegação vira barra lateral com o botão "Novo registro". O conteúdo fica numa coluna de
+leitura de até 640 dp.
 
-1. **Jejum** — data em cápsula, cartão do cronômetro com **anel em degradê** até a cetose e a fase atual,
-   grade 2 × 2 de estatísticas (tempo até queima de gordura e cetose, início do jejum, jejuns concluídos),
-   cronograma das fases com o **horário real** de início e a última refeição.
-2. **Registrar** (botão "+") — campo de texto livre, sugestões e **pré-visualização ao vivo** (itens, kcal, CG,
-   impacto insulínico). Ao registrar, o app abre a análise da refeição.
-3. **Análise** (tela de detalhe, com voltar e apagar no topo) — kcal e barra de macros, grade com carga
-   glicêmica, IG médio, carga insulinêmica e proteína, **medidor de impacto insulínico**, origem do estímulo
-   e a lista de **alimentos**.
-4. **Histórico** — gráfico de **calorias da semana**, filtros por período (Todas · Manhã · Tarde · Noite) e um
-   cartão por refeição com etiquetas de impacto e CG; tocar abre a análise. Apagar pede **confirmação** e,
-   se a refeição iniciou o jejum em andamento, avisa que o cronômetro também será apagado.
-5. **Projeção** — perfil (idade, sexo, altura, peso, atividade; salvo só no aparelho) e dois modos:
-   - *Previsão*: protocolo 14:10, 16:8, 18:6 ou 20:4 por N dias → perda estimada (gordura + água), déficit e
-     consumo diário na janela alimentar, com aviso se ficar abaixo do mínimo calórico.
-   - *Meta por prazo*: perder X kg em Y dias → protocolo e teto calórico; se a meta exigir mais de 1.100 kcal/dia
-     de déficit ou consumo abaixo de 1.200 kcal (mulheres) / 1.500 kcal (homens), mostra os riscos e uma
-     contraproposta segura (0,5–1 kg/semana) com o prazo ideal em semanas.
-   Cálculos em `domain/engine/WeightProjectionEngine.kt` (Mifflin-St Jeor, GET, 7.700 kcal/kg).
-6. **Metodologia** — como o app funciona, todas as fórmulas (CG, IG médio, carga insulinêmica, origem do
-   estímulo, FII estimado, intensidade e marcos do jejum, regra de "não quebra o jejum", projeção de peso), fases e fontes.
-   Os limites exibidos vêm das constantes do código, então nunca ficam desatualizados.
+1. **Hoje** — o anel mede o progresso até a **meta de jejum** escolhida (ex.: 16h no 16:8), com marcadores das
+   fases e "faltam Xh" / "Meta batida ✓". Sem jejum ativo: "Iniciar jejum agora" e "Comecei mais cedo"
+   (1, 2 ou 3 h atrás). Com jejum: fase atual em verbo curto ("Insulina baixando"), horário da meta e
+   "Encerrar jejum" (pede confirmação e mostra quanto faltou ou comemora a meta batida). Abaixo: sequência
+   atual, recorde, tempo até queimar gordura e até a cetose leve, cronograma das fases e a última refeição.
+2. **Registrar** (página) — "Quando você comeu?" (Agora · 30 min · 1 h · 2 h atrás), **Recentes**, sugestões e
+   pré-visualização ao vivo; o campo de texto fica **fixo no rodapé**, acima do teclado. Ao registrar, abre a análise.
+3. **Análise** (página, aberta de qualquer refeição) — frase-veredito no topo ("Impacto moderado: você volta a
+   queimar gordura por volta das 22:35"), kcal e macros, medidor de impacto insulínico, "Detalhes técnicos"
+   recolhidos, alimentos e **"Apagar refeição"** no fim (com confirmação). O "ⓘ" abre a metodologia.
+4. **Progresso** — gráfico da semana com alternância **Jejum | Calorias** (horas de jejum por dia com a linha
+   tracejada da meta), blocos de sequência atual, melhor sequência, jejuns concluídos e taxa de sucesso, e a
+   lista de refeições com filtros (Todas · Manhã · Tarde · Noite). Os cartões não têm lixeira.
+5. **Metas** — resumo do perfil com "Editar" e dois modos, com entradas por chips + ajuste fino (sem digitar):
+   - *Quanto vou perder?*: protocolo + prazo → resultado **em peso** ("90 → 86,0–87,5 kg") com gráfico da
+     faixa, consumo diário na janela e botão "Usar 18:6 como meta de jejum".
+   - *Quero perder X kg*: medidor do **ritmo semanal** com a zona saudável (0,5–1 kg/semana) destacada; se viável,
+     "Começar protocolo X"; se agressivo, explica os riscos com tom acolhedor e oferece "Usar N semanas".
+   Os números técnicos ficam em "Como chegamos nisso". Cálculos em `domain/engine/WeightProjectionEngine.kt`.
+6. **Perfil** — idade, altura e peso com botões −/+, sexo, nível de atividade com exemplos, **meta de jejum**
+   (14:10 a 20:4, define o anel) e o acesso a **Como calculamos** (metodologia: fórmulas, fases e fontes).
+
+Estatísticas de jejum (sequência, recorde, taxa de sucesso, semana) em `domain/engine/FastingStats.kt`.
 
 O código está em `app/src/main/java/com/metabol/app/ui/dashboard/`. `DashboardContent` recebe o estado e
-cuida só da navegação entre abas; aceita `initialTab` para previews.
+cuida só da navegação; as ações chegam num único `DashboardActions`. Aceita `initialTab` para previews.
 
 ### Design system (`ui/theme/`)
 
 Visual claro e suave: fundo lavanda, cartões brancos com cantos de 22 dp e sombra difusa tingida de
 violeta, um único acento violeta com degradê para rosa (anel, barras, botão "+"), chips em cápsula e ícones
-em quadrados tingidos. No modo escuro, fundo azul-noite e cartões elevados por tom, sem sombra. Tudo em
+em quadrados tingidos. Todo texto passa no contraste WCAG AA (4,5:1): cores vivas só em formas, e cada cor
+de significado tem uma variante escura para texto (`greenText`, `redText`, `accentText`…). No modo escuro, fundo azul-noite e cartões elevados por tom, sem sombra. Tudo em
 Compose, sem fontes ou bibliotecas extras.
 
 | Token | Arquivo | Conteúdo |
 |---|---|---|
 | Cores | `Color.kt` | `MetabolPalette` semântica (fundo, cartão, preenchimentos, separador, sombra, 3 níveis de texto, acento + fim do degradê + tom suave, destrutivo e cores de significado), versões clara e escura. Acesso: `Metabol.colors`. |
-| Tipografia | `Type.kt` | `MetabolText`: escala Large Title 34 → Caption 2 11 + números tabulares para cronômetro e kcal. |
-| Espaçamento e forma | `Dimens.kt` | `Spacing` (grade de 4 pt), `Shape` (cartão 22, controle 16, pequeno 12, cápsula), `Size` (toque mínimo 44, botão 54, quadrado de ícone 44). |
+| Tipografia | `Type.kt` | `MetabolText`: escala enxuta (28/34 título, 20 seção, 17 corpo, 15 apoio, 13 nota, 12 legenda; mínimo 12) + números tabulares. |
+| Espaçamento e forma | `Dimens.kt` | `Spacing` (grade de 8 pt: 8/16/24/32), `Shape` (12 · 16 · 24 · cápsula), `Size` (toque mínimo 44, botão 52, quadrado de ícone 44). |
 | Componentes | `components/DesignSystem.kt` | `Group`/`GroupSection`, `StatTile`/`StatGrid`, `IconTile`, `FilterChips`, `PrimaryButton`, `SecondaryButton`, `Pill`, `ConfirmAlert`. |
 | Tema | `Theme.kt` | `MetabolTheme` segue o modo do sistema e mapeia os tokens para o Material 3. |
 
 Regras: componentes não usam hexadecimais nem números soltos; cores de significado (fase, impacto, macro)
-só comunicam estado; o violeta é a cor de ação e de destaque.
+só comunicam estado; o violeta é a cor de ação e de destaque; **um botão principal por tela**; um único
+componente de chip (`FilterChips`) para filtros e escolhas.
 
 ## 4. Como rodar no Android Studio
 

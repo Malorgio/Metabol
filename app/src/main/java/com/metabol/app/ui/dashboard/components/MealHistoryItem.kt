@@ -2,6 +2,8 @@ package com.metabol.app.ui.dashboard.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,12 +38,11 @@ import java.util.Calendar
 
 /**
  * Cartão de uma refeição: ícone tingido pela cor do impacto insulínico, descrição, horário e
- * etiquetas. Tocar abre a análise; a lixeira pede confirmação antes de apagar.
+ * etiquetas. Tocar abre a análise (onde fica a opção de apagar, longe de toques acidentais).
  */
 @Composable
 fun MealHistoryItem(
     meal: Meal,
-    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
@@ -57,7 +57,7 @@ fun MealHistoryItem(
             .clip(Shape.group)
             .background(c.groupedSurface)
             .then(clickable)
-            .padding(start = Spacing.m, top = Spacing.m, bottom = Spacing.m, end = Spacing.xxs),
+            .padding(Spacing.card),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTile(TabIcons.Meal, tint)
@@ -82,13 +82,9 @@ fun MealHistoryItem(
                 Tag("CG ${m.glycemicLoad.fmt0()}", m.glycemicLoadLevel.color())
             }
         }
-        IconButton(onClick = onDelete, modifier = Modifier.size(Size.minTouch)) {
-            Icon(
-                TabIcons.Trash,
-                contentDescription = "Apagar refeição: ${meal.rawInput}",
-                tint = c.tertiaryLabel,
-                modifier = Modifier.size(Size.icon),
-            )
+        if (onClick != null) {
+            Spacer(Modifier.width(Spacing.xs))
+            Icon(TabIcons.Chevron, contentDescription = null, tint = c.tertiaryLabel, modifier = Modifier.size(Size.iconSmall))
         }
     }
 }
@@ -100,7 +96,7 @@ fun Tag(text: String, color: androidx.compose.ui.graphics.Color) {
         text,
         style = MetabolText.caption1,
         fontWeight = FontWeight.Medium,
-        color = color,
+        color = Metabol.colors.readable(color),
         maxLines = 1,
         modifier = Modifier
             .clip(Shape.capsule)
@@ -146,12 +142,14 @@ fun WeeklyCaloriesChart(meals: List<Meal>, now: Long, modifier: Modifier = Modif
     }
     val max = (days.maxOf { it.second }).coerceAtLeast(1.0)
     val avg = days.filter { it.second > 0 }.map { it.second }.average().takeIf { !it.isNaN() } ?: 0.0
-    GroupSection(
-        title = "Calorias da semana",
-        trailing = if (avg > 0) "média ${avg.kcal()} kcal" else null,
-        modifier = modifier,
-        contentPadding = Spacing.l,
-    ) {
+    Column(modifier) {
+        Text(
+            if (avg > 0) "Média de ${avg.kcal()} kcal nos dias com registro" else "Sem refeições nesta semana",
+            style = MetabolText.subheadline,
+            fontWeight = FontWeight.SemiBold,
+            color = c.label,
+        )
+        Spacer(Modifier.height(Spacing.s))
         Row(
             Modifier
                 .fillMaxWidth()
@@ -181,10 +179,98 @@ fun WeeklyCaloriesChart(meals: List<Meal>, now: Long, modifier: Modifier = Modif
                         label,
                         style = MetabolText.caption1,
                         fontWeight = if (today) FontWeight.Bold else FontWeight.Normal,
-                        color = if (today) c.accent else c.secondaryLabel,
+                        color = if (today) c.accentText else c.secondaryLabel,
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Horas de jejum nos últimos 7 dias, com a meta tracejada. Barras que bateram a meta em violeta,
+ * as demais em rosa. Tocar numa barra mostra o valor do dia.
+ */
+@Composable
+fun FastingWeekChart(week: List<com.metabol.app.domain.engine.DayFasting>, goalHours: Int, modifier: Modifier = Modifier) {
+    val c = Metabol.colors
+    var selected by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(week.lastIndex) }
+    val maxH = maxOf(goalHours * 1.25, week.maxOfOrNull { it.hours } ?: 0.0)
+    val sel = week.getOrNull(selected)
+    val dayName = { d: Long -> java.text.SimpleDateFormat("EEE", PtBr).format(java.util.Date(d)).replace(".", "").replaceFirstChar { it.uppercase() } }
+    Column(modifier) {
+        Text(
+            sel?.let { d ->
+                val label = if (d.isToday) "Hoje" else dayName(d.dayStart)
+                if (d.hours <= 0) "$label · sem jejum concluído"
+                else "$label · ${formatShortDuration((d.hours * 3_600_000).toLong())}" + if (d.hours >= goalHours) " ✓" else ""
+            } ?: "",
+            style = MetabolText.subheadline,
+            fontWeight = FontWeight.SemiBold,
+            color = if (sel != null && sel.hours >= goalHours) c.greenText else c.label,
+        )
+        Spacer(Modifier.height(Spacing.s))
+        Box(Modifier.fillMaxWidth().height(150.dp)) {
+            // Linha da meta
+            val goalFrac = (goalHours / maxH).toFloat()
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(126.dp)) {
+                val y = size.height * (1 - goalFrac)
+                drawLine(
+                    c.secondaryLabel.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+                )
+            }
+            Row(Modifier.fillMaxWidth().height(150.dp), verticalAlignment = Alignment.Bottom) {
+                week.forEachIndexed { i, d ->
+                    val hit = d.hours >= goalHours
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(Shape.small)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Ver dia") { selected = i }
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = "${dayName(d.dayStart)}: ${(d.hours).fmt1()} horas" + if (hit) ", meta batida" else ""
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(Modifier.weight(1f).width(12.dp), contentAlignment = Alignment.BottomCenter) {
+                            val frac = (d.hours / maxH).toFloat().coerceIn(0.03f, 1f)
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .fillMaxHeight(frac)
+                                    .clip(Shape.capsule)
+                                    .background(
+                                        when {
+                                            d.hours <= 0 -> c.fill
+                                            hit -> c.accent
+                                            else -> c.accentEnd
+                                        }.copy(alpha = if (i == selected || d.hours <= 0) 1f else 0.7f),
+                                    ),
+                            )
+                        }
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            dayName(d.dayStart).take(3),
+                            style = MetabolText.caption2,
+                            fontWeight = if (i == selected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (i == selected) c.accentText else c.secondaryLabel,
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(Spacing.xs))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Dot(c.accent, size = 6.dp); Spacer(Modifier.width(4.dp))
+            Text("bateu a meta", style = MetabolText.caption2, color = c.secondaryLabel)
+            Spacer(Modifier.width(Spacing.s))
+            Dot(c.accentEnd, size = 6.dp); Spacer(Modifier.width(4.dp))
+            Text("abaixo da meta", style = MetabolText.caption2, color = c.secondaryLabel)
+            Spacer(Modifier.width(Spacing.s))
+            Text("- - meta ${goalHours}h", style = MetabolText.caption2, color = c.secondaryLabel)
         }
     }
 }

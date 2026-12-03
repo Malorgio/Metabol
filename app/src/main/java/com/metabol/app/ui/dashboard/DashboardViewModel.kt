@@ -10,6 +10,7 @@ import com.metabol.app.data.nutrition.HybridNutritionAnalyzer
 import com.metabol.app.data.nutrition.LocalNutritionAnalyzer
 import com.metabol.app.data.store.MetabolStore
 import com.metabol.app.data.store.ProfileStore
+import com.metabol.app.domain.model.FastingProtocol
 import com.metabol.app.domain.model.UserProfile
 import com.metabol.app.domain.model.Meal
 import com.metabol.app.ui.dashboard.common.DashboardPresenter
@@ -33,7 +34,10 @@ class DashboardViewModel(
 
     fun onInputChange(text: String) = presenter.onInputChange(text)
     fun onMessageShown() = presenter.onMessageShown()
-    fun submitMeal() = presenter.submitMeal()
+    fun submitMeal(minutesAgo: Int) = presenter.submitMeal(minutesAgo)
+    fun startFast(minutesAgo: Int) = presenter.startFast(minutesAgo)
+    fun endFast() = presenter.endFast()
+    fun saveFastingGoal(protocol: FastingProtocol) = presenter.saveFastingGoal(protocol)
     fun deleteMeal(meal: Meal) = presenter.deleteMeal(meal)
     fun saveProfile(profile: UserProfile) = presenter.saveProfile(profile)
 

@@ -72,7 +72,7 @@ fun GroupSection(
     modifier: Modifier = Modifier,
     trailing: String? = null,
     footer: String? = null,
-    contentPadding: Dp = Spacing.m,
+    contentPadding: Dp = Spacing.card,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxWidth()) {
@@ -108,14 +108,15 @@ fun GroupSection(
 @Composable
 fun Group(
     modifier: Modifier = Modifier,
-    contentPadding: Dp = Spacing.m,
+    contentPadding: Dp = Spacing.card,
+    shape: androidx.compose.ui.graphics.Shape = Shape.group,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier
             .fillMaxWidth()
-            .softShadow(Shape.group)
-            .clip(Shape.group)
+            .softShadow(shape)
+            .clip(shape)
             .background(Metabol.colors.groupedSurface)
             .padding(contentPadding),
         content = content,
@@ -182,7 +183,7 @@ fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
             .padding(horizontal = 10.dp, vertical = 4.dp),
         style = MetabolText.footnote,
         fontWeight = FontWeight.SemiBold,
-        color = color,
+        color = Metabol.colors.readable(color),
         maxLines = 1,
     )
 }
@@ -212,7 +213,7 @@ fun Metric(
             }
         }
         if (qualifier != null) {
-            Text(qualifier, style = MetabolText.footnote, fontWeight = FontWeight.SemiBold, color = qualifierColor)
+            Text(qualifier, style = MetabolText.footnote, fontWeight = FontWeight.SemiBold, color = Metabol.colors.readable(qualifierColor))
         }
     }
 }
@@ -236,11 +237,12 @@ fun PrimaryButton(
             .height(Size.buttonHeight)
             .alpha(if (pressed) 0.8f else 1f)
             .then(
-                if (enabled || loading) Modifier.shadow(14.dp, Shape.control, ambientColor = c.accent.copy(alpha = 0.5f), spotColor = c.accent.copy(alpha = 0.5f))
+                if (enabled || loading) Modifier.shadow(12.dp, Shape.control, ambientColor = c.accent.copy(alpha = 0.45f), spotColor = c.accent.copy(alpha = 0.45f))
                 else Modifier,
             )
             .clip(Shape.control)
-            .background(if (enabled || loading) Brush.horizontalGradient(listOf(c.accent, c.accent.blend(c.accentEnd, 0.35f))) else SolidColor(c.fill))
+            // Fundo sólido no tom AA do acento: o texto branco passa de 4,5:1.
+            .background(if (enabled || loading) SolidColor(if (c.isDark) c.accent.blend(Color.Black, 0.25f) else c.accentText) else SolidColor(c.fill))
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -258,7 +260,7 @@ fun PrimaryButton(
             Text(
                 if (loading) loadingText else text,
                 style = MetabolText.headline,
-                color = if (enabled || loading) c.onAccent else c.tertiaryLabel,
+                color = if (enabled || loading) c.onAccent else c.secondaryLabel,
             )
         }
     }
@@ -343,7 +345,7 @@ private fun AlertAction(text: String, color: Color, bold: Boolean, onClick: () -
         modifier.fillMaxHeight().clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MetabolText.body, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, color = color)
+        Text(text, style = MetabolText.body, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, color = Metabol.colors.readable(color))
     }
 }
 
@@ -362,7 +364,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MetabolText.headline, color = c.accent)
+        Text(text, style = MetabolText.headline, color = c.accentText)
     }
 }
 
@@ -380,7 +382,7 @@ fun <T> FilterChips(options: List<T>, selected: T, label: (T) -> String, onSelec
                 label(o),
                 style = MetabolText.subheadline,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (active) c.accent else c.secondaryLabel,
+                color = if (active) c.accentText else c.secondaryLabel,
                 modifier = Modifier
                     .clip(Shape.capsule)
                     .background(if (active) c.accentSoft else c.groupedSurface)
@@ -426,8 +428,8 @@ fun StatTile(
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(Spacing.s))
-        Text(value, style = MetabolText.title3.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = if (highlighted) tint else c.label, maxLines = 1)
-        Text(label, style = MetabolText.footnote, color = if (highlighted) tint.copy(alpha = 0.75f) else c.secondaryLabel, maxLines = 2)
+        Text(value, style = MetabolText.title3.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold, color = if (highlighted) c.readable(tint) else c.label, maxLines = 1)
+        Text(label, style = MetabolText.footnote, color = if (highlighted) c.readable(tint) else c.secondaryLabel, maxLines = 2)
     }
 }
 

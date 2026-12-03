@@ -9,6 +9,17 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import com.metabol.app.domain.engine.FastingEngine
+import com.metabol.app.ui.theme.Shape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,9 +51,9 @@ import com.metabol.app.domain.model.MetabolicMetrics
 import com.metabol.app.domain.model.NutritionSource
 import com.metabol.app.ui.theme.Metabol
 import com.metabol.app.ui.theme.MetabolText
-import com.metabol.app.ui.theme.Shape
 import com.metabol.app.ui.theme.Spacing
 import com.metabol.app.ui.theme.color
+import com.metabol.app.ui.theme.textColor
 
 /** Classificação do IG: ≤ 55 baixo, 56–69 médio, ≥ 70 alto. */
 fun glycemicIndexLevel(gi: Double): ImpactLevel = when {
@@ -51,12 +62,21 @@ fun glycemicIndexLevel(gi: Double): ImpactLevel = when {
     else -> ImpactLevel.HIGH
 }
 
-/** Seção "Última refeição": calorias, macros, índices glicêmicos, impacto insulínico e alimentos. */
+/**
+ * Análise de uma refeição, em camadas:
+ * 1. veredito em uma frase (impacto + quando a queima de gordura volta);
+ * 2. kcal e macros; 3. medidor de impacto insulínico;
+ * 4. "Detalhes técnicos" recolhidos (CG, IG médio, carga insulinêmica, proteína); 5. alimentos.
+ */
 @Composable
-fun MealImpactCard(meal: Meal, modifier: Modifier = Modifier, title: String? = "Última refeição") {
+fun MealImpactCard(meal: Meal, modifier: Modifier = Modifier, title: String? = "Última refeição", onDelete: (() -> Unit)? = null) {
     val m = meal.metrics
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
-        Group(contentPadding = Spacing.l) {
+    val c = Metabol.colors
+    var showDetails by rememberSaveable(meal.id) { mutableStateOf(false) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        Verdict(meal)
+
+        Group(contentPadding = Spacing.cardHero, shape = Shape.hero) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(TabIcons.Meal, m.insulinImpact.color())
                 Spacer(Modifier.width(Spacing.s))
@@ -64,53 +84,67 @@ fun MealImpactCard(meal: Meal, modifier: Modifier = Modifier, title: String? = "
                     Text(
                         meal.rawInput.replaceFirstChar { it.uppercase() },
                         style = MetabolText.headline,
-                        color = Metabol.colors.label,
+                        color = c.label,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         if (title != null) "$title · ${formatDayTime(meal.timestamp)}" else formatDayTime(meal.timestamp),
                         style = MetabolText.footnote,
-                        color = Metabol.colors.secondaryLabel,
+                        color = c.secondaryLabel,
                     )
                 }
             }
             Spacer(Modifier.height(Spacing.l))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
-                    Text(m.totalKcal.fmt0(), style = MetabolText.numeralLarge, fontWeight = FontWeight.Bold, color = Metabol.colors.label)
-                    Text(
-                        " kcal",
-                        style = MetabolText.title3,
-                        color = Metabol.colors.secondaryLabel,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
-                }
-                if (m.isFastingSafe) Pill("Não quebra o jejum", Metabol.colors.green)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(m.totalKcal.fmt0(), style = MetabolText.title1, color = c.label)
+                Text(" kcal", style = MetabolText.title3, color = c.secondaryLabel, modifier = Modifier.padding(bottom = 4.dp))
             }
             Spacer(Modifier.height(Spacing.m))
             MacroBar(m)
         }
 
-        val hasCarbs = m.netCarbs > 0
-        val giLevel = if (hasCarbs) glycemicIndexLevel(m.averageGlycemicIndex) else null
-        StatGrid(
-            tiles = listOf(
-                { mod -> StatTile(TabIcons.Bolt, m.glycemicLoadLevel.color(), m.glycemicLoad.fmt1(), "Carga glicêmica · ${m.glycemicLoadLevel.label.lowercase()}", mod) },
-                { mod ->
-                    StatTile(
-                        TabIcons.Analysis, giLevel?.color() ?: Metabol.colors.secondaryLabel,
-                        if (hasCarbs) m.averageGlycemicIndex.fmt0() else "—",
-                        if (giLevel != null) "IG médio · ${giLevel.label.lowercase()}" else "IG médio · sem carboidratos", mod,
-                    )
-                },
-                { mod -> StatTile(TabIcons.Drop, m.insulinImpact.color(), m.insulinLoad.fmt0(), "Carga insulinêmica · ${m.insulinImpact.label.lowercase()}", mod, highlighted = true) },
-                { mod -> StatTile(TabIcons.Protein, Metabol.colors.protein, "${m.protein.fmt0()} g", "Proteína", mod) },
-            ),
-        )
-
-        GroupSection(title = "Impacto insulínico", contentPadding = Spacing.l) {
+        GroupSection(title = "Impacto insulínico", contentPadding = Spacing.card) {
             InsulinImpactMeter(m)
+        }
+
+        Column {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .clip(Shape.small)
+                    .clickable(role = Role.Button, onClickLabel = if (showDetails) "Recolher" else "Mostrar") { showDetails = !showDetails }
+                    .padding(horizontal = Spacing.xxs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Detalhes técnicos", style = MetabolText.title3, color = c.label, modifier = Modifier.weight(1f))
+                Icon(
+                    TabIcons.Chevron,
+                    contentDescription = null,
+                    tint = c.secondaryLabel,
+                    modifier = Modifier.size(20.dp).rotate(if (showDetails) 90f else 0f),
+                )
+            }
+            AnimatedVisibility(showDetails) {
+                val hasCarbs = m.netCarbs > 0
+                val giLevel = if (hasCarbs) glycemicIndexLevel(m.averageGlycemicIndex) else null
+                StatGrid(
+                    modifier = Modifier.padding(top = Spacing.xs),
+                    tiles = listOf(
+                        { mod -> StatTile(TabIcons.Bolt, m.glycemicLoadLevel.color(), m.glycemicLoad.fmt1(), "Carga glicêmica · ${m.glycemicLoadLevel.label.lowercase()}", mod) },
+                        { mod ->
+                            StatTile(
+                                TabIcons.Analysis, giLevel?.color() ?: c.secondaryLabel,
+                                if (hasCarbs) m.averageGlycemicIndex.fmt0() else "—",
+                                if (giLevel != null) "IG médio · ${giLevel.label.lowercase()}" else "IG médio · sem carboidratos", mod,
+                            )
+                        },
+                        { mod -> StatTile(TabIcons.Drop, m.insulinImpact.color(), m.insulinLoad.fmt0(), "Carga insulinêmica (g-eq.)", mod) },
+                        { mod -> StatTile(TabIcons.Protein, c.protein, "${m.protein.fmt0()} g", "Proteína", mod) },
+                    ),
+                )
+            }
         }
 
         GroupSection(
@@ -123,6 +157,48 @@ fun MealImpactCard(meal: Meal, modifier: Modifier = Modifier, title: String? = "
                 FoodRow(item)
             }
         }
+
+        if (onDelete != null) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .heightIn(min = 44.dp)
+                        .clip(Shape.small)
+                        .clickable(role = Role.Button, onClick = onDelete)
+                        .padding(horizontal = Spacing.m),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Apagar refeição", style = MetabolText.body, color = c.redText)
+                }
+            }
+        }
+    }
+}
+
+/** Frase-resumo no topo da análise: o que a refeição significa para o jejum. */
+@Composable
+private fun Verdict(meal: Meal) {
+    val m = meal.metrics
+    val c = Metabol.colors
+    val level = m.insulinImpact
+    val fatAt = meal.timestamp + (FastingEngine.plan(m).fatBurningStartHours * 3_600_000).toLong()
+    val text = when {
+        m.isFastingSafe -> "Não quebra o jejum: o cronômetro segue normalmente."
+        fatAt <= System.currentTimeMillis() -> "Impacto ${level.label.lowercase()}. A queima de gordura já voltou desde as ${formatClock(fatAt)}."
+        else -> "Impacto ${level.label.lowercase()}: você volta a queimar gordura por volta das ${formatClock(fatAt)}."
+    }
+    val tint = if (m.isFastingSafe) c.green else level.color()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(Shape.group)
+            .background(tint.copy(alpha = if (c.isDark) 0.16f else 0.10f))
+            .padding(Spacing.card),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (m.isFastingSafe) TabIcons.Check else TabIcons.Drop, contentDescription = null, tint = c.readable(tint), modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(Spacing.s))
+        Text(text, style = MetabolText.callout, fontWeight = FontWeight.SemiBold, color = c.readable(tint))
     }
 }
 
@@ -184,7 +260,7 @@ fun InsulinImpactMeter(m: MetabolicMetrics) {
                 Text("Índice insulinêmico estimado", style = MetabolText.headline, color = c.label)
                 Text("Pico de insulina previsto", style = MetabolText.footnote, color = c.secondaryLabel)
             }
-            Text(level.label, style = MetabolText.subheadline, fontWeight = FontWeight.SemiBold, color = level.color())
+            Text(level.label, style = MetabolText.subheadline, fontWeight = FontWeight.SemiBold, color = level.textColor())
         }
         Spacer(Modifier.height(Spacing.m))
 
@@ -220,7 +296,7 @@ fun InsulinImpactMeter(m: MetabolicMetrics) {
                     it.label,
                     modifier = Modifier.weight(1f),
                     style = MetabolText.caption1,
-                    color = if (it == level) c.label else c.tertiaryLabel,
+                    color = if (it == level) c.label else c.secondaryLabel,
                     fontWeight = if (it == level) FontWeight.SemiBold else FontWeight.Normal,
                     textAlign = when (it) {
                         ImpactLevel.LOW -> TextAlign.Start
@@ -288,7 +364,7 @@ private fun FoodRow(item: FoodItem) {
                 Text(item.name, style = MetabolText.body, color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (item.source == NutritionSource.AI) {
                     Spacer(Modifier.width(6.dp))
-                    Text("IA", style = MetabolText.caption2, fontWeight = FontWeight.SemiBold, color = c.blue)
+                    Text("IA", style = MetabolText.caption2, fontWeight = FontWeight.SemiBold, color = c.accentText)
                 }
             }
             Text(

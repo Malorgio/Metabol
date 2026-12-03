@@ -40,7 +40,10 @@ data class MetabolPalette(
     val tertiaryLabel: Color,
 
     // Ação
+    /** Acento para preenchimentos e gráficos (anel, barras, ícones). Não usar como cor de texto pequeno. */
     val accent: Color,
+    /** Acento com contraste AA (≥ 4,5:1): textos, links e fundo do botão principal. */
+    val accentText: Color,
     /** Fim do degradê do acento (anéis, barras). */
     val accentEnd: Color,
     /** Fundo tingido do acento: chip selecionado, botão secundário, ícones em quadrado. */
@@ -58,7 +61,30 @@ data class MetabolPalette(
     val indigo: Color,
     val purple: Color,
     val pink: Color,
+
+    // Versões de texto das cores de significado (contraste AA sobre o cartão e o fundo)
+    val greenText: Color,
+    val yellowText: Color,
+    val orangeText: Color,
+    val redText: Color,
+    val tealText: Color,
+    val pinkText: Color,
 ) {
+    /**
+     * Cor legível para texto a partir de uma cor de significado. As cores vivas (verde, laranja…)
+     * ficam para pontos, ícones e barras; o texto usa a versão escurecida (no claro) desta tabela.
+     */
+    fun readable(c: Color): Color = when (c) {
+        green -> greenText
+        yellow -> yellowText
+        orange -> orangeText
+        red, destructive -> redText
+        teal -> tealText
+        pink -> pinkText
+        accent, purple, indigo -> accentText
+        else -> c
+    }
+
     // Macronutrientes
     val carbs: Color get() = yellow
     val protein: Color get() = teal
@@ -79,9 +105,10 @@ val LightPalette = MetabolPalette(
     separator = Color(0xFFECE9F4),
     shadow = Color(0x2E6E56CF),
     label = Color(0xFF1D1B2C),
-    secondaryLabel = Color(0xFF8A869E),
+    secondaryLabel = Color(0xFF6E6A85),
     tertiaryLabel = Color(0xFFBDB9CE),
     accent = Color(0xFF8B6CF0),
+    accentText = Color(0xFF6D4FE0),
     accentEnd = Color(0xFFE989D6),
     accentSoft = Color(0xFFF0EBFE),
     onAccent = Color(0xFFFFFFFF),
@@ -95,6 +122,12 @@ val LightPalette = MetabolPalette(
     indigo = Color(0xFF6A5CF5),
     purple = Color(0xFF8B6CF0),
     pink = Color(0xFFEC6FB4),
+    greenText = Color(0xFF1B7F4B),
+    yellowText = Color(0xFF8A6100),
+    orangeText = Color(0xFFA6520B),
+    redText = Color(0xFFC2264B),
+    tealText = Color(0xFF0E7C8C),
+    pinkText = Color(0xFFB8336F),
 )
 
 val DarkPalette = MetabolPalette(
@@ -106,9 +139,10 @@ val DarkPalette = MetabolPalette(
     separator = Color(0xFF2A2A3C),
     shadow = Color(0x00000000),
     label = Color(0xFFF7F6FB),
-    secondaryLabel = Color(0xFF9B98B1),
+    secondaryLabel = Color(0xFFA9A6BE),
     tertiaryLabel = Color(0xFF5C5A72),
     accent = Color(0xFFA084FF),
+    accentText = Color(0xFFB9A6FF),
     accentEnd = Color(0xFFEE92DC),
     accentSoft = Color(0xFF2B2548),
     onAccent = Color(0xFFFFFFFF),
@@ -122,6 +156,12 @@ val DarkPalette = MetabolPalette(
     indigo = Color(0xFF8577FF),
     purple = Color(0xFFA084FF),
     pink = Color(0xFFF285C4),
+    greenText = Color(0xFF3DD68C),
+    yellowText = Color(0xFFFFC94D),
+    orangeText = Color(0xFFFFA05C),
+    redText = Color(0xFFFF8099),
+    tealText = Color(0xFF45CEE0),
+    pinkText = Color(0xFFF285C4),
 )
 
 val LocalMetabolPalette = staticCompositionLocalOf { DarkPalette }
@@ -139,6 +179,15 @@ fun ImpactLevel.color(): Color = when (this) {
     ImpactLevel.MODERATE -> Metabol.colors.impactModerate
     ImpactLevel.HIGH -> Metabol.colors.impactHigh
 }
+
+/** Cor de texto (AA) para um nível de impacto. */
+@Composable
+@ReadOnlyComposable
+fun ImpactLevel.textColor(): Color = Metabol.colors.readable(color())
+
+@Composable
+@ReadOnlyComposable
+fun MetabolicPhase.textColor(): Color = Metabol.colors.readable(color())
 
 @Composable
 @ReadOnlyComposable

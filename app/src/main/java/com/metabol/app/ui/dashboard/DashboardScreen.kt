@@ -12,6 +12,7 @@ import com.metabol.app.data.nutrition.LocalNutritionAnalyzer
 import com.metabol.app.domain.engine.FastingEngine
 import com.metabol.app.domain.model.FastingSession
 import com.metabol.app.domain.model.Meal
+import com.metabol.app.ui.dashboard.common.DashboardActions
 import com.metabol.app.ui.dashboard.common.DashboardContent
 import com.metabol.app.ui.dashboard.common.DashboardUiState
 import com.metabol.app.ui.theme.MetabolTheme
@@ -35,10 +36,17 @@ fun DashboardScreen(viewModel: DashboardViewModel = viewModel(factory = Dashboar
     DashboardContent(
         state = state,
         snackbarHostState = snackbar,
-        onInputChange = viewModel::onInputChange,
-        onSubmit = viewModel::submitMeal,
-        onDeleteMeal = viewModel::deleteMeal,
-        onSaveProfile = viewModel::saveProfile,
+        actions = remember(viewModel) {
+            DashboardActions(
+                onInputChange = viewModel::onInputChange,
+                onSubmit = viewModel::submitMeal,
+                onDeleteMeal = viewModel::deleteMeal,
+                onSaveProfile = viewModel::saveProfile,
+                onStartFast = viewModel::startFast,
+                onEndFast = viewModel::endFast,
+                onSaveFastingGoal = viewModel::saveFastingGoal,
+            )
+        },
     )
 }
 
@@ -71,6 +79,6 @@ private fun DashboardPreview() {
         completedFasts = 4,
     )
     MetabolTheme {
-        DashboardContent(state, remember { SnackbarHostState() }, {}, {}, {}, {})
+        DashboardContent(state, remember { SnackbarHostState() }, DashboardActions())
     }
 }

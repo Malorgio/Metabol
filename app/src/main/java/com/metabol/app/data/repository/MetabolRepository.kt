@@ -41,7 +41,18 @@ class MetabolRepository(
     }
 
     override suspend fun deleteMeal(mealId: Long) {
+        val startedActive = fastingDao.activeMealId() == mealId
         mealDao.deleteMeal(mealId)
-        if (fastingDao.activeCount() == 0) fastingDao.reopenLatest()
+        if (startedActive && fastingDao.activeCount() == 0) fastingDao.reopenLatest()
+    }
+
+    override suspend fun startFast(at: Long): FastingSession {
+        val session = FastingSessionFactory.manual(at)
+        val id = fastingDao.startNew(session.toEntity(), at)
+        return session.copy(id = id)
+    }
+
+    override suspend fun endFast(at: Long) {
+        fastingDao.closeActive(at)
     }
 }

@@ -5,19 +5,19 @@ package com.metabol.app.domain.model
  */
 enum class MetabolicPhase(val title: String, val description: String) {
     DIGESTION(
-        "Digestão / Pico de Insulina",
+        "Digerindo",
         "Absorção de nutrientes. Glicose e insulina elevadas; lipólise bloqueada.",
     ),
     GLUCOSE_DROP(
-        "Queda Glicêmica",
+        "Insulina baixando",
         "Insulina retornando ao basal. Fígado passa a liberar glicogênio.",
     ),
     FAT_BURNING(
-        "Queima de Gordura",
+        "Queimando gordura",
         "Insulina basal: lipólise ativa, ácidos graxos viram o principal combustível.",
     ),
     KETOSIS(
-        "Cetose Leve",
+        "Cetose leve",
         "Glicogênio hepático reduzido; fígado produz corpos cetônicos (β-hidroxibutirato).",
     ),
 }

@@ -19,8 +19,12 @@ interface FastingDao {
     @Insert
     suspend fun insert(session: FastingSessionEntity): Long
 
-    @Query("UPDATE fasting_sessions SET endTime = :endTime WHERE endTime IS NULL")
+    /** Fecha o jejum ativo; nunca antes do próprio início (refeição registrada com horário anterior). */
+    @Query("UPDATE fasting_sessions SET endTime = MAX(:endTime, startTime) WHERE endTime IS NULL")
     suspend fun closeActive(endTime: Long)
+
+    @Query("SELECT mealId FROM fasting_sessions WHERE endTime IS NULL ORDER BY startTime DESC LIMIT 1")
+    suspend fun activeMealId(): Long?
 
     @Query("SELECT COUNT(*) FROM fasting_sessions WHERE endTime IS NULL")
     suspend fun activeCount(): Int

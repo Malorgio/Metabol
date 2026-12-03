@@ -81,4 +81,11 @@ object TabIcons {
     val Back: ImageVector by lazy { icon("Voltar", "M15,5 L8,12 L15,19") }
     val Trash: ImageVector by lazy { icon("Apagar", "M4.5,7 H19.5", "M9.5,7 V4.5 H14.5 V7", "M6.5,7 L7.5,20 H16.5 L17.5,7", "M10,11 V16", "M14,11 V16") }
     val Drop: ImageVector by lazy { icon("Insulina", "M12,3.5 C12,3.5 6,10 6,14.5 A6,6 0 0,0 18,14.5 C18,10 12,3.5 12,3.5 Z") }
+    val Trophy: ImageVector by lazy { icon("Recorde", "M8,4 H16 V9 A4,4 0 0,1 8,9 Z", "M8,6 H5 A3,3 0 0,0 8,10", "M16,6 H19 A3,3 0 0,1 16,10", "M12,13 V17", "M8.5,20 H15.5", "M10,17 H14 V20 H10 Z") }
+    val Profile: ImageVector by lazy { icon("Perfil", "M12,4 A4,4 0 1,1 11.99,4 Z", "M4.5,20 C5.5,16 8.5,14.5 12,14.5 C15.5,14.5 18.5,16 19.5,20") }
+    val Send: ImageVector by lazy { icon("Enviar", "M12,19 V5", "M6,11 L12,5 L18,11") }
+    val Info: ImageVector by lazy { icon("Como calculamos", "M12,3.5 A8.5,8.5 0 1,1 11.99,3.5 Z", "M12,11 V16.5", "M12,7.6 V7.7") }
+    val Chevron: ImageVector by lazy { icon("Abrir", "M9,5 L16,12 L9,19") }
+    val Minus: ImageVector by lazy { icon("Diminuir", "M5,12 H19") }
+    val Stop: ImageVector by lazy { icon("Encerrar", "M7,7 H17 V17 H7 Z") }
 }

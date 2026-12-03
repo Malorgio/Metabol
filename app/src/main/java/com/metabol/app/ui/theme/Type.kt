@@ -35,27 +35,35 @@ data class MetabolTextStyles(
 
 private const val TABULAR = "tnum"
 
+/*
+ * Escala enxuta (5 tamanhos de texto + 2 numéricos), alturas de linha em múltiplos de 4:
+ * Display 48/56 (cronômetro) · KPI 32/40 · Título 28/34 · Seção 20/28 · Corpo 17/24 ·
+ * Apoio 15/20 · Legenda 13/18. Nada abaixo de 12 sp.
+ */
 val MetabolText = MetabolTextStyles(
-    largeTitle = TextStyle(fontSize = 34.sp, lineHeight = 41.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.01.em),
-    title1 = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.01.em),
-    title2 = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
-    title3 = TextStyle(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold),
-    headline = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em),
-    body = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.02).em),
-    callout = TextStyle(fontSize = 16.sp, lineHeight = 21.sp, letterSpacing = (-0.02).em),
-    subheadline = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.015).em),
-    footnote = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = (-0.005).em),
-    caption1 = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
-    caption2 = TextStyle(fontSize = 11.sp, lineHeight = 13.sp, letterSpacing = 0.006.em),
+    largeTitle = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.01.em),
+    title1 = TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = TABULAR),
+    title2 = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
+    title3 = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
+    headline = TextStyle(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em),
+    body = TextStyle(fontSize = 17.sp, lineHeight = 24.sp, letterSpacing = (-0.01).em),
+    callout = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.01).em),
+    subheadline = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.01).em),
+    footnote = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+    caption1 = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+    caption2 = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
     numeralLarge = TextStyle(
-        fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.SemiBold,
-        letterSpacing = (-0.02).em, fontFeatureSettings = TABULAR,
+        fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.01).em, fontFeatureSettings = TABULAR,
     ),
     numeralMedium = TextStyle(
-        fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold,
+        fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold,
         letterSpacing = (-0.01).em, fontFeatureSettings = TABULAR,
     ),
 )
+
+/** Cronômetro do jejum (Display 48/56). */
+val TimerDisplay = TextStyle(fontSize = 48.sp, lineHeight = 56.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.02).em, fontFeatureSettings = TABULAR)
 
 val LocalMetabolText = staticCompositionLocalOf { MetabolText }
 

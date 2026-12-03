@@ -44,8 +44,16 @@ object FastingEngine {
         return (0.45 * gl + 0.40 * insulin + 0.15 * size).coerceIn(0.0, 1.0)
     }
 
-    fun plan(metrics: MetabolicMetrics): FastingPlan {
-        val s = mealIntensity(metrics)
+    fun plan(metrics: MetabolicMetrics): FastingPlan = planForIntensity(mealIntensity(metrics))
+
+    /**
+     * Intensidade usada quando o jejum é iniciado manualmente, sem refeição registrada:
+     * o meio da faixa (refeição "típica").
+     */
+    const val MANUAL_INTENSITY = 0.5
+
+    fun planForIntensity(intensity: Double): FastingPlan {
+        val s = intensity.coerceIn(0.0, 1.0)
         return FastingPlan(
             digestionEndHours = lerp(MIN_DIGESTION_H, MAX_DIGESTION_H, s),
             fatBurningStartHours = lerp(MIN_FAT_BURNING_H, MAX_FAT_BURNING_H, s),

@@ -61,7 +61,7 @@ class JsonFileStore(private val file: Path) : MetabolStore {
             s.copy(nextId = nextId, meals = s.meals + meal) to LogResult.FastPreserved(mealId)
         } else {
             val fastId = nextId++
-            val closed = s.fasts.map { if (it.endTime == null) it.copy(endTime = timestamp) else it }
+            val closed = s.fasts.closeActive(timestamp)
             val stored = session.copy(id = fastId).toStored()
             s.copy(nextId = nextId, meals = s.meals + meal, fasts = closed + stored) to
                 LogResult.FastStarted(mealId, stored.toDomain())
@@ -69,8 +69,9 @@ class JsonFileStore(private val file: Path) : MetabolStore {
     }
 
     override suspend fun deleteMeal(mealId: Long) = update { s ->
+        val startedActive = s.fasts.any { it.endTime == null && it.mealId == mealId }
         val fasts = s.fasts.filter { it.mealId != mealId }
-        val reopened = if (fasts.none { it.endTime == null } && fasts.isNotEmpty()) {
+        val reopened = if (startedActive && fasts.none { it.endTime == null } && fasts.isNotEmpty()) {
             val latest = fasts.maxBy { it.startTime }
             fasts.map { if (it.id == latest.id) it.copy(endTime = null) else it }
         } else {
@@ -78,6 +79,17 @@ class JsonFileStore(private val file: Path) : MetabolStore {
         }
         s.copy(meals = s.meals.filter { it.id != mealId }, fasts = reopened) to Unit
     }
+
+    override suspend fun startFast(at: Long): FastingSession = update { s ->
+        val stored = FastingSessionFactory.manual(at).copy(id = s.nextId).toStored()
+        s.copy(nextId = s.nextId + 1, fasts = s.fasts.closeActive(at) + stored) to stored.toDomain()
+    }
+
+    override suspend fun endFast(at: Long) = update { s -> s.copy(fasts = s.fasts.closeActive(at)) to Unit }
+
+    /** Fecha o jejum ativo; nunca antes do próprio início. */
+    private fun List<StoredFast>.closeActive(at: Long) =
+        map { if (it.endTime == null) it.copy(endTime = maxOf(at, it.startTime)) else it }
 
     private suspend fun <T> update(block: (Snapshot) -> Pair<Snapshot, T>): T = mutex.withLock {
         val (next, result) = block(state.value)

@@ -2,6 +2,7 @@ package com.metabol.app.ui.dashboard.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,14 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,30 +68,103 @@ private val examples = listOf(
     "açaí na tigela com granola",
 )
 
-/** Seção "Registrar refeição": texto livre, sugestões, pré-visualização ao vivo e ação principal. */
+/** Opções de "quando comi" (minutos atrás). */
+private val mealTimes = listOf(0 to "Agora", 30 to "30 min atrás", 60 to "1 h atrás", 120 to "2 h atrás")
+
+/**
+ * Tela "Registrar": conteúdo rolável (quando, recentes, sugestões e pré-visualização ao vivo)
+ * e o compositor fixo embaixo, como num app de mensagens, sempre acima do teclado.
+ */
 @Composable
 fun QuickMealInput(
     input: String,
     preview: MealAnalysis?,
     isSubmitting: Boolean,
     aiEnabled: Boolean,
+    recents: List<String>,
     onInputChange: (String) -> Unit,
-    onSubmit: () -> Unit,
+    onSubmit: (minutesAgo: Int) -> Unit,
     modifier: Modifier = Modifier,
-    title: String? = "Registrar refeição",
+    header: @Composable () -> Unit = {},
 ) {
     val c = Metabol.colors
-    GroupSection(
-        title = title,
-        footer = "O jejum começa automaticamente ao registrar. " +
-            if (aiEnabled) "Análise pela base local, com IA para itens desconhecidos." else "Análise pela base local, sem internet.",
-        modifier = modifier,
+    var minutesAgo by rememberSaveable { mutableStateOf(0) }
+    val submit = { if (input.isNotBlank() && !isSubmitting) onSubmit(minutesAgo) }
+    Column(modifier) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Spacing.m),
+            verticalArrangement = Arrangement.spacedBy(Spacing.l),
+        ) {
+            header()
+            Column {
+                ChipLabel("Quando você comeu?")
+                FilterChips(mealTimes.map { it.first }, minutesAgo, { m -> mealTimes.first { it.first == m }.second }, { minutesAgo = it })
+            }
+            if (recents.isNotEmpty() && input.isBlank()) {
+                Column {
+                    ChipLabel("Recentes")
+                    ChipRow(recents, onInputChange)
+                }
+            }
+            if (input.isBlank()) {
+                Column {
+                    ChipLabel("Sugestões")
+                    ChipRow(examples, onInputChange)
+                }
+            }
+            AnimatedVisibility(visible = preview != null && input.isNotBlank()) {
+                preview?.let { p ->
+                    Group { LivePreview(p, aiEnabled) }
+                }
+            }
+            Text(
+                "Registrar inicia o jejum a partir do horário escolhido. " +
+                    if (aiEnabled) "Análise pela base local, com IA para itens desconhecidos." else "Análise pela base local, sem internet.",
+                style = MetabolText.footnote,
+                color = c.secondaryLabel,
+                modifier = Modifier.padding(horizontal = Spacing.xxs),
+            )
+        }
+        Composer(input, isSubmitting, onInputChange, submit)
+    }
+}
+
+@Composable
+private fun ChipLabel(text: String) {
+    Text(
+        text,
+        style = MetabolText.headline,
+        color = Metabol.colors.label,
+        modifier = Modifier.padding(start = Spacing.xxs, bottom = Spacing.xs).semantics { heading() },
+    )
+}
+
+@Composable
+private fun ChipRow(items: List<String>, onPick: (String) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        items(items) { text -> SuggestionCapsule(text) { onPick(text) } }
+    }
+}
+
+/** Campo de texto + botão de enviar redondo, fixos no rodapé. */
+@Composable
+private fun Composer(input: String, isSubmitting: Boolean, onInputChange: (String) -> Unit, onSubmit: () -> Unit) {
+    val c = Metabol.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .softShadow(Shape.hero, 16.dp)
+            .clip(Shape.hero)
+            .background(c.groupedSurface)
+            .padding(start = Spacing.card, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicTextField(
             value = input,
             onValueChange = onInputChange,
             modifier = Modifier
-                .fillMaxWidth()
+                .weight(1f)
+                .padding(vertical = Spacing.xs)
                 // Desktop/teclado físico: Enter registra, Shift+Enter quebra a linha.
                 .onPreviewKeyEvent { e ->
                     if (e.key == Key.Enter && e.type == KeyEventType.KeyDown && !e.isShiftPressed) {
@@ -93,48 +175,36 @@ fun QuickMealInput(
                 }
                 .semantics { contentDescription = "O que você comeu?" },
             textStyle = MetabolText.body.copy(color = c.label),
-            cursorBrush = SolidColor(c.accent),
-            minLines = 2,
-            maxLines = 5,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+            cursorBrush = SolidColor(c.accentText),
+            maxLines = 4,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { onSubmit() }),
             decorationBox = { inner ->
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(Shape.control)
-                        .background(c.fillSecondary)
-                        .padding(horizontal = Spacing.s, vertical = Spacing.s),
-                ) {
+                Box {
                     if (input.isEmpty()) {
-                        Text("Ex.: 2 ovos mexidos e 1 pão francês", style = MetabolText.body, color = c.tertiaryLabel)
+                        Text("O que você comeu?", style = MetabolText.body, color = c.secondaryLabel)
                     }
                     inner()
                 }
             },
         )
-
-        if (input.isBlank()) {
-            Spacer(Modifier.height(Spacing.s))
-            Text("Sugestões", style = MetabolText.footnote, color = c.secondaryLabel)
-            Spacer(Modifier.height(6.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                items(examples) { example -> SuggestionCapsule(example) { onInputChange(example) } }
+        Spacer(Modifier.width(Spacing.xs))
+        val enabled = input.isNotBlank() && !isSubmitting
+        Box(
+            Modifier
+                .size(Size.minTouch)
+                .clip(CircleShape)
+                .background(if (enabled) c.accentText else c.fill)
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Registrar refeição", onClick = onSubmit)
+                .semantics { contentDescription = if (isSubmitting) "Analisando…" else "Registrar refeição" },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isSubmitting) {
+                Text("…", style = MetabolText.headline, color = c.onAccent)
+            } else {
+                Icon(TabIcons.Send, contentDescription = null, tint = if (enabled) c.onAccent else c.tertiaryLabel, modifier = Modifier.size(20.dp))
             }
         }
-
-        AnimatedVisibility(visible = preview != null && input.isNotBlank()) {
-            preview?.let { LivePreview(it, aiEnabled) }
-        }
-
-        Spacer(Modifier.height(Spacing.m))
-        PrimaryButton(
-            text = "Registrar refeição",
-            loadingText = "Analisando…",
-            onClick = onSubmit,
-            enabled = input.isNotBlank(),
-            loading = isSubmitting,
-        )
     }
 }
 
@@ -142,14 +212,15 @@ fun QuickMealInput(
 private fun SuggestionCapsule(text: String, onClick: () -> Unit) {
     Box(
         Modifier
-            .heightIn(min = 32.dp)
+            .heightIn(min = Size.minTouch)
             .clip(Shape.capsule)
-            .background(Metabol.colors.fillSecondary)
+            .background(Metabol.colors.groupedSurface)
+            .border(1.dp, Metabol.colors.separator, Shape.capsule)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Spacing.s, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MetabolText.footnote, color = Metabol.colors.label)
+        Text(text, style = MetabolText.subheadline, color = Metabol.colors.label)
     }
 }
 
