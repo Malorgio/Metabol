@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Metabol" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/metabol_background</item>
+        <item name="android:statusBarColor">@color/metabol_background</item>
+        <item name="android:navigationBarColor">@color/metabol_background</item>
+    </style>
+</resources>
