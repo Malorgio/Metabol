@@ -30,7 +30,8 @@ import java.awt.Dimension
 fun main() {
     if (AppDirs.isMac) {
         System.setProperty("apple.awt.application.name", "Metabol")
-        System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
+        // Barra de título segue o modo claro/escuro do macOS, como o resto do app.
+        System.setProperty("apple.awt.application.appearance", "system")
     }
 
     val container = DesktopContainer()

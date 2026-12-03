@@ -1,6 +1,6 @@
 # Metabol — Calorias, Carga Glicêmica, Insulina e Jejum Inteligente
 
-App nativo para **Android, Windows e macOS** (Kotlin + Jetpack Compose / Compose Multiplatform + Material 3, tema escuro) para quem segue um estilo de vida fitness:
+App nativo para **Android, Windows e macOS** (Kotlin + Jetpack Compose / Compose Multiplatform + Material 3, modo claro e escuro do sistema) para quem segue um estilo de vida fitness:
 você digita o que comeu em português ("2 pães de queijo e 1 café sem açúcar"), e o app calcula calorias, macros,
 **IG médio**, **carga glicêmica**, **índice insulinêmico estimado** e inicia automaticamente um **cronômetro de jejum**
 cujas metas de lipólise e cetose se ajustam ao impacto metabólico da refeição.
@@ -55,7 +55,7 @@ Metabol/
         │       │   │   ├── MetabolDatabase.kt · Converters.kt · Mappers.kt
         │       │   └── repository/MetabolRepository.kt  # salvar refeição ⇒ iniciar jejum
         │       └── ui/
-        │           ├── theme/                   # Color.kt, Type.kt, Theme.kt (dark fitness)
+        │           ├── theme/                   # design system: Color.kt, Type.kt, Dimens.kt, Theme.kt
         │           └── dashboard/
         │               ├── common/                # compartilhado Android + desktop
         │               │   ├── DashboardPresenter.kt  # estado, ticker de 1 s, preview ao vivo, ações
@@ -63,7 +63,8 @@ Metabol/
         │               ├── DashboardViewModel.kt  # Android: hospeda o presenter no viewModelScope
         │               ├── DashboardScreen.kt     # Android: liga ViewModel → DashboardContent + @Preview
         │               └── components/
-        │                   ├── FastingTimerCard.kt  # anel segmentado, contagens, linha do tempo de fases
+        │                   ├── DesignSystem.kt      # primitivos: GroupSection, Group, Hairline, Pill, Metric, botão, alerta
+        │                   ├── FastingTimerCard.kt  # anel de progresso, contagens, cronograma de fases
         │                   ├── QuickMealInput.kt    # input em linguagem natural + pré-visualização
         │                   ├── MealImpactCard.kt    # kcal, macros, IG/CG, barra de impacto insulínico
         │                   ├── MealHistoryItem.kt
@@ -150,22 +151,36 @@ validado por *structured outputs*. Sem chave configurada, o app funciona 100% of
 
 ## 3. Tela principal (`DashboardScreen`)
 
-De cima para baixo:
+Layout de "lista agrupada" no estilo iOS: título grande com a data, e seções com título → grupo → nota de rodapé.
+Em telas estreitas, uma coluna centralizada (máx. 600 dp); a partir de 900 dp, duas colunas.
 
-1. **Jejum Inteligente** — anel com os segmentos coloridos de cada fase, tempo decorrido `HH:MM:SS`, % até a
-   cetose, contagem para lipólise e cetose, barra de linha do tempo (Digestão → Queda → Lipólise → Cetose) e a
-   lista de fases com o **horário real** em que cada uma começa.
-2. **Diário de Refeições** — campo de texto livre, sugestões de exemplo e **pré-visualização ao vivo** (itens,
-   kcal, CG, impacto insulínico) enquanto você digita.
-3. **Última refeição** — kcal, barra de macros, cards de IG médio e CG, **barra de impacto insulínico**
-   (baixo/moderado/alto) com marcador animado, origem do estímulo (carbo × proteína/laticínios) e alerta
-   explicativo para laticínios (o caso do pão de queijo).
-4. **Histórico** — refeições anteriores com nível de insulina e botão de remover.
+1. **Jejum** — anel de progresso até a cetose (pontas arredondadas, colorido pelas fases percorridas) com o
+   tempo decorrido no centro, fase atual com descrição, contagem para queima de gordura e cetose, e o
+   cronograma das fases com o **horário real** de início. A nota de rodapé explica como as metas foram calculadas.
+2. **Registrar refeição** — campo de texto livre, sugestões e **pré-visualização ao vivo** (itens, kcal, CG,
+   impacto insulínico) enquanto você digita.
+3. **Última refeição** — kcal, barra de macros, IG médio e CG, **medidor de impacto insulínico** com marcador
+   animado, origem do estímulo (carbo × proteína/laticínios) e nota explicativa para laticínios.
+   **Alimentos** — cada item com porção, macros, kcal e IG/CG.
+4. **Histórico** — refeições anteriores. Apagar pede **confirmação**; se a refeição iniciou o jejum em
+   andamento, o alerta avisa que o cronômetro também será apagado.
 
 O código está em `app/src/main/java/com/metabol/app/ui/dashboard/`. `DashboardContent` não tem estado e tem
 `@Preview` com dados de exemplo.
 
----
+### Design system (`ui/theme/`)
+
+Baseado nas Apple Human Interface Guidelines, implementado em Compose (sem fontes ou bibliotecas extras):
+
+| Token | Arquivo | Conteúdo |
+|---|---|---|
+| Cores | `Color.kt` | `MetabolPalette` semântica (fundo, grupo, preenchimentos, separador, 3 níveis de texto, ação, destrutivo e cores de sistema), versões clara e escura. Acesso: `Metabol.colors`. |
+| Tipografia | `Type.kt` | `MetabolText`: escala do iOS (Large Title 34 → Caption 2 11) + números tabulares para cronômetro e kcal. |
+| Espaçamento e forma | `Dimens.kt` | `Spacing` (grade de 4 pt), `Shape` (grupo 16, controle 12, cápsula), `Size` (toque mínimo 44, botão 50, linha fina 0,5). |
+| Tema | `Theme.kt` | `MetabolTheme` segue o modo do sistema e mapeia os tokens para o Material 3. |
+
+Regras: componentes não usam hexadecimais nem números soltos; cor só comunica significado (fase, impacto,
+macro); o verde de ação aparece apenas em controles.
 
 ## 4. Como rodar no Android Studio
 

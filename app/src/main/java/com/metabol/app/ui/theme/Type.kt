@@ -1,30 +1,79 @@
 package com.metabol.app.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-val MetabolTypography = Typography(
-    displaySmall = TextStyle(fontWeight = FontWeight.Black, fontSize = 34.sp, letterSpacing = (-0.5).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, letterSpacing = (-0.3).sp),
-    headlineSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 20.sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
-    titleSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 0.4.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 0.5.sp),
+/**
+ * Escala tipográfica baseada nos estilos dinâmicos do iOS (Large Title → Caption 2).
+ *
+ * Usa a fonte do sistema (Roboto no Android, SF no macOS, Segoe no Windows): o que dá a
+ * sensação "nativa" é a escala, o peso e o espaçamento, não uma fonte importada.
+ * Números usam algarismos tabulares (`tnum`) para não "pularem" quando mudam.
+ */
+@Immutable
+data class MetabolTextStyles(
+    val largeTitle: TextStyle,
+    val title1: TextStyle,
+    val title2: TextStyle,
+    val title3: TextStyle,
+    val headline: TextStyle,
+    val body: TextStyle,
+    val callout: TextStyle,
+    val subheadline: TextStyle,
+    val footnote: TextStyle,
+    val caption1: TextStyle,
+    val caption2: TextStyle,
+    /** Números grandes de destaque (cronômetro, kcal). */
+    val numeralLarge: TextStyle,
+    val numeralMedium: TextStyle,
 )
 
-/** Números do cronômetro com largura fixa — não "pulam" a cada segundo. */
-val TimerTextStyle = TextStyle(
-    fontFamily = FontFamily.Monospace,
-    fontWeight = FontWeight.Bold,
-    fontSize = 30.sp,
-    letterSpacing = (-1).sp,
+private const val TABULAR = "tnum"
+
+val MetabolText = MetabolTextStyles(
+    largeTitle = TextStyle(fontSize = 34.sp, lineHeight = 41.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.01.em),
+    title1 = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.01.em),
+    title2 = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
+    title3 = TextStyle(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold),
+    headline = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em),
+    body = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = (-0.02).em),
+    callout = TextStyle(fontSize = 16.sp, lineHeight = 21.sp, letterSpacing = (-0.02).em),
+    subheadline = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.015).em),
+    footnote = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = (-0.005).em),
+    caption1 = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
+    caption2 = TextStyle(fontSize = 11.sp, lineHeight = 13.sp, letterSpacing = 0.006.em),
+    numeralLarge = TextStyle(
+        fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.02).em, fontFeatureSettings = TABULAR,
+    ),
+    numeralMedium = TextStyle(
+        fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.01).em, fontFeatureSettings = TABULAR,
+    ),
 )
+
+val LocalMetabolText = staticCompositionLocalOf { MetabolText }
+
+/** Mapeia a escala para o Material 3, para que componentes padrão (diálogos, snackbar) combinem. */
+val MetabolTypography = Typography(
+    displaySmall = MetabolText.largeTitle,
+    headlineMedium = MetabolText.title1,
+    headlineSmall = MetabolText.title2,
+    titleLarge = MetabolText.title3,
+    titleMedium = MetabolText.headline,
+    titleSmall = MetabolText.subheadline.copy(fontWeight = FontWeight.SemiBold),
+    bodyLarge = MetabolText.body,
+    bodyMedium = MetabolText.subheadline,
+    bodySmall = MetabolText.footnote,
+    labelLarge = MetabolText.callout.copy(fontWeight = FontWeight.SemiBold),
+    labelMedium = MetabolText.footnote,
+    labelSmall = MetabolText.caption1,
+)
+
+/** Mantido por compatibilidade: estilo do cronômetro. */
+val TimerTextStyle = MetabolText.numeralMedium

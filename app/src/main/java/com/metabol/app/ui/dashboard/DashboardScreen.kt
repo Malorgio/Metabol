@@ -45,7 +45,7 @@ fun DashboardScreen(viewModel: DashboardViewModel = viewModel(factory = Dashboar
 // Preview do Android Studio com dados de exemplo (pão de queijo + café, há 5h30)
 // ---------------------------------------------------------------------------------------------
 
-@Preview(showBackground = true, backgroundColor = 0xFF090D12, heightDp = 1800)
+@Preview(showBackground = true, backgroundColor = 0xFF000000, heightDp = 2200)
 @Composable
 private fun DashboardPreview() {
     val now = System.currentTimeMillis()

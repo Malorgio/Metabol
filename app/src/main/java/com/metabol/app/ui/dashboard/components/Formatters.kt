@@ -46,3 +46,9 @@ fun formatDayTime(epochMs: Long, now: Long = System.currentTimeMillis()): String
 fun Double.fmt0(): String = String.format(PtBr, "%.0f", this)
 fun Double.fmt1(): String = String.format(PtBr, "%.1f", this)
 fun formatHours(h: Double): String = if (h % 1.0 == 0.0) "${h.toInt()}h" else "${h.fmt1()}h"
+
+private val longDateFormatter = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", PtBr)
+
+/** → "quarta-feira, 3 de dezembro" */
+fun formatLongDate(epochMs: Long): String =
+    longDateFormatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
