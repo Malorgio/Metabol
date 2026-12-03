@@ -7,7 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.res.loadImageBitmap
+import androidx.compose.ui.res.useResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
@@ -49,7 +51,7 @@ fun main() {
     application {
         val windowState = rememberWindowState(width = 1280.dp, height = 900.dp, position = WindowPosition.PlatformDefault)
         val trayState = rememberTrayState()
-        val icon = rememberVectorPainter(MetabolAppIcon)
+        val icon = remember { BitmapPainter(useResource("metabol-icon.png", ::loadImageBitmap)) }
         var visible by remember { mutableStateOf(true) }
         val state by presenter.uiState.collectAsState()
 

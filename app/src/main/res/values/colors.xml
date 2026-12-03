@@ -3,5 +3,5 @@
     <color name="metabol_background">#FFF2F2F7</color>
     <color name="metabol_primary">#FF30D158</color>
     <!-- Ícone do app: sempre escuro, independente do modo do sistema. -->
-    <color name="ic_launcher_background">#FF000000</color>
+    <color name="ic_launcher_background">#FF023342</color>
 </resources>

@@ -22,7 +22,7 @@ Metabol/
 │       ├── Main.kt                      # janela, ícone na bandeja, notificações de fase do jejum
 │       ├── JsonFileStore.kt             # persistência em JSON (gravação atômica)
 │       ├── DesktopContainer.kt          # DI + config da IA (env ou config.properties)
-│       ├── AppDirs.kt · AppIcon.kt
+│       ├── AppDirs.kt
 └── app/
     ├── build.gradle.kts                 # Compose, KSP (Room), kotlinx.serialization, SDK Anthropic
     └── src/
