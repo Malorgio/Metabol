@@ -172,7 +172,7 @@ fun FastingRing(status: FastingStatus?, size: Dp) {
             if (status != null) {
                 Text(
                     formatElapsed(status.elapsedMillis),
-                    style = MetabolText.numeralLarge.copy(fontSize = if (size >= 200.dp) 36.sp else 28.sp),
+                    style = MetabolText.numeralLarge.copy(fontSize = if (size >= 200.dp) 32.sp else 26.sp),
                     color = Metabol.colors.label,
                 )
                 Text("em jejum", style = MetabolText.footnote, color = Metabol.colors.secondaryLabel)

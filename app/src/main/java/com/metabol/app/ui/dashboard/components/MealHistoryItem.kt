@@ -40,7 +40,7 @@ fun MealHistoryItem(meal: Meal, onDelete: () -> Unit, modifier: Modifier = Modif
             )
             Text(
                 "${formatDayTime(meal.timestamp)} · ${m.totalKcal.fmt0()} kcal · CG ${m.glycemicLoad.fmt0()} · " +
-                    "insulina ${m.insulinImpact.label.lowercase()}",
+                    "impacto ${m.insulinImpact.label.lowercase()}",
                 style = MetabolText.footnote,
                 color = Metabol.colors.secondaryLabel,
                 maxLines = 1,

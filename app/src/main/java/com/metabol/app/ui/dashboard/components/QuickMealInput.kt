@@ -189,7 +189,7 @@ private fun LivePreview(analysis: MealAnalysis, aiEnabled: Boolean) {
                 Spacer(Modifier.width(Spacing.s))
                 SummaryItem("CG ${m.glycemicLoad.fmt0()}", m.glycemicLoadLevel.color())
                 Spacer(Modifier.width(Spacing.s))
-                SummaryItem("Insulina ${m.insulinImpact.label.lowercase()}", m.insulinImpact.color())
+                SummaryItem("Impacto insulínico ${m.insulinImpact.label.lowercase()}", m.insulinImpact.color())
             }
             if (m.isFastingSafe) {
                 Spacer(Modifier.height(Spacing.xs))
