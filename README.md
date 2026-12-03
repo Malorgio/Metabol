@@ -1,9 +1,37 @@
-# Metabol — Calorias, Carga Glicêmica, Insulina e Jejum Inteligente
+<p align="center">
+  <img src="docs/icon.png" width="112" alt="Ícone do Metabol">
+</p>
 
-App nativo para **Android, Windows e macOS** (Kotlin + Jetpack Compose / Compose Multiplatform + Material 3, modo claro e escuro do sistema) para quem segue um estilo de vida fitness:
-você digita o que comeu em português ("2 pães de queijo e 1 café sem açúcar"), e o app calcula calorias, macros,
-**IG médio**, **carga glicêmica**, **índice insulinêmico estimado** e inicia automaticamente um **cronômetro de jejum**
-cujas metas de lipólise e cetose se ajustam ao impacto metabólico da refeição.
+<h1 align="center">Metabol</h1>
+<p align="center"><b>Calorias, carga glicêmica, insulina e jejum inteligente</b><br>
+Android · Windows · macOS</p>
+
+App nativo (Kotlin + Jetpack Compose / Compose Multiplatform + Material 3, modo claro e escuro do sistema) para
+quem segue um estilo de vida fitness: você digita o que comeu em português ("2 pães de queijo e 1 café sem
+açúcar"), e o app calcula calorias, macros, **IG médio**, **carga glicêmica**, **índice insulinêmico estimado** e
+inicia automaticamente um **cronômetro de jejum** que mede o progresso até a sua meta (14:10 a 20:4), com as
+fases metabólicas ajustadas ao impacto da refeição. Também projeta a **perda de peso** com cada protocolo, com
+trava de segurança clínica.
+
+<p align="center">
+  <img src="docs/screenshots/hoje.png" width="200" alt="Tela Hoje">
+  <img src="docs/screenshots/progresso.png" width="200" alt="Tela Progresso">
+  <img src="docs/screenshots/metas.png" width="200" alt="Tela Metas">
+  <img src="docs/screenshots/analise.png" width="200" alt="Tela Análise">
+</p>
+<p align="center">
+  <img src="docs/screenshots/registrar.png" width="200" alt="Tela Registrar refeição">
+  <img src="docs/screenshots/perfil.png" width="200" alt="Tela Perfil">
+  <img src="docs/screenshots/hoje-escuro.png" width="200" alt="Tela Hoje no modo escuro">
+  <img src="docs/screenshots/primeiro-uso.png" width="200" alt="Primeiro uso, sem dados">
+</p>
+<p align="center">
+  <img src="docs/screenshots/desktop.png" width="820" alt="Versão desktop com barra lateral">
+</p>
+
+**Documentação:** este README (estrutura, fórmulas, telas, como rodar) ·
+[`docs/DESIGN.md`](docs/DESIGN.md) (design system, tokens e decisões de UX) ·
+[`CHANGELOG.md`](CHANGELOG.md) (histórico de versões).
 
 ---
 
@@ -15,20 +43,24 @@ Metabol/
 ├── gradle/libs.versions.toml            # catálogo de versões (AGP 8.7, Kotlin 2.0.21, Compose BOM, Room 2.6)
 ├── gradlew · gradle/wrapper/            # Gradle 8.11.1
 ├── .github/workflows/build.yml          # CI: APK + instaladores Windows (MSI/EXE) e macOS (DMG)
+├── docs/                                # icon.png, screenshots/, DESIGN.md (design system e UX)
+├── CHANGELOG.md
 ├── desktop/                             # ── versão Windows / macOS (Compose Multiplatform) ──
 │   ├── build.gradle.kts                 # reutiliza o código compartilhado de app/ + empacotamento nativo
 │   ├── icons/                           # metabol.ico (Windows), metabol.icns (macOS), metabol.png
 │   └── src/main/kotlin/com/metabol/desktop/
 │       ├── Main.kt                      # janela, ícone na bandeja, notificações de fase do jejum
-│       ├── JsonFileStore.kt             # persistência em JSON (gravação atômica)
+│       ├── JsonFileStore.kt             # refeições e jejuns em JSON (gravação atômica)
+│       ├── JsonProfileStore.kt          # perfil e meta de jejum em JSON
 │       ├── DesktopContainer.kt          # DI + config da IA (env ou config.properties)
-│       ├── AppDirs.kt
+│       └── AppDirs.kt                   # pastas de dados por sistema
+│   └── src/main/resources/metabol-icon.png  # ícone da janela e da bandeja
 └── app/
     ├── build.gradle.kts                 # Compose, KSP (Room), kotlinx.serialization, SDK Anthropic
     └── src/
         ├── main/
         │   ├── AndroidManifest.xml
-        │   ├── res/                     # tema da janela, ícone adaptativo
+        │   ├── res/                     # tema da janela, ícone adaptativo (mipmap-*/ic_launcher_foreground.png)
         │   └── java/com/metabol/app/
         │       ├── MetabolApp.kt        # Application → AppContainer
         │       ├── MainActivity.kt      # edge-to-edge + DashboardScreen
@@ -37,10 +69,13 @@ Metabol/
         │       │   ├── model/
         │       │   │   ├── FoodItem.kt        # FoodItem, FoodCategory, NutritionSource
         │       │   │   ├── Meal.kt            # Meal, MealAnalysis, MetabolicMetrics, ImpactLevel
-        │       │   │   └── FastingSession.kt  # FastingSession, FastingPlan, FastingStatus, MetabolicPhase
+        │       │   │   ├── FastingSession.kt  # FastingSession, FastingPlan, FastingStatus, MetabolicPhase
+        │       │   │   └── WeightProjection.kt# UserProfile, FastingProtocol, WeightForecast, WeightGoalResult
         │       │   └── engine/
-        │       │       ├── MetabolicCalculator.kt  # IG médio, CG, carga insulinêmica, decomposição
-        │       │       └── FastingEngine.kt        # metas de jejum + fase em tempo real
+        │       │       ├── MetabolicCalculator.kt    # IG médio, CG, carga insulinêmica, decomposição
+        │       │       ├── FastingEngine.kt          # metas de jejum + fase em tempo real
+        │       │       ├── FastingStats.kt           # sequência, recorde, taxa de sucesso, semana
+        │       │       └── WeightProjectionEngine.kt # TMB, GET, previsão e meta com trava clínica
         │       ├── data/
         │       │   ├── nutrition/
         │       │   │   ├── FoodData.kt                  # registro da base + unidades caseiras
@@ -53,7 +88,12 @@ Metabol/
         │       │   │   ├── entity/Entities.kt           # MealEntity, FoodItemEntity, FastingSessionEntity
         │       │   │   ├── dao/MealDao.kt · dao/FastingDao.kt
         │       │   │   ├── MetabolDatabase.kt · Converters.kt · Mappers.kt
-        │       │   └── repository/MetabolRepository.kt  # salvar refeição ⇒ iniciar jejum
+        │       │   ├── store/                           # interfaces compartilhadas com o desktop
+        │       │   │   ├── MetabolStore.kt              # refeições + jejuns (iniciar/encerrar)
+        │       │   │   └── ProfileStore.kt              # perfil + meta de jejum
+        │       │   └── repository/
+        │       │       ├── MetabolRepository.kt         # Room: salvar refeição ⇒ iniciar jejum
+        │       │       └── PreferencesProfileStore.kt   # perfil e meta em SharedPreferences
         │       └── ui/
         │           ├── theme/                   # design system: Color.kt, Type.kt, Dimens.kt, Theme.kt
         │           └── dashboard/
@@ -64,14 +104,15 @@ Metabol/
         │               ├── DashboardScreen.kt     # Android: liga ViewModel → DashboardContent + @Preview
         │               └── components/
         │                   ├── TabIcons.kt          # ícones de linha das abas
-        │                   ├── MethodologyContent.kt# aba Metodologia (fórmulas e fontes)
-        │                   ├── DesignSystem.kt      # primitivos: GroupSection, Group, Hairline, Pill, Metric, botão, alerta
-        │                   ├── FastingTimerCard.kt  # anel de progresso, contagens, cronograma de fases
-        │                   ├── QuickMealInput.kt    # input em linguagem natural + pré-visualização
-        │                   ├── MealImpactCard.kt    # kcal, macros, IG/CG, barra de impacto insulínico
-        │                   ├── MealHistoryItem.kt
+        │                   ├── DesignSystem.kt      # primitivos: Group, StatTile, chips, botões, alerta…
+        │                   ├── FastingTimerCard.kt  # Hoje: anel da meta, iniciar/encerrar, fases
+        │                   ├── QuickMealInput.kt    # Registrar: quando, recentes, compositor fixo
+        │                   ├── MealImpactCard.kt    # Análise: veredito, macros, impacto insulínico
+        │                   ├── MealHistoryItem.kt   # cartões de refeição + gráficos da semana
+        │                   ├── ProjectionContent.kt # Metas e Perfil (steppers, medidor de ritmo)
+        │                   ├── MethodologyContent.kt# Como calculamos (fórmulas e fontes)
         │                   └── Formatters.kt
-        └── test/java/com/metabol/app/          # testes JVM do parser e dos motores metabólicos
+        └── test/java/com/metabol/app/          # testes JVM: parser, motores, projeção, estatísticas
 ```
 
 ### Arquitetura (MVVM)
@@ -87,8 +128,11 @@ DashboardScreen ──eventos──▶ DashboardViewModel ──▶ HybridNutrit
 
 * **Domínio puro** (`domain/`): sem dependências Android, 100% testável na JVM.
 * **Fonte única de verdade**: as métricas são sempre recalculadas a partir dos itens salvos.
-* O `ViewModel` combina refeições + jejum ativo + um ticker de 1 s ⇒ o cronômetro e a fase atual se
-  atualizam em tempo real, e a fase é recalculada a partir do relógio (sobrevive a fechar o app).
+* O `DashboardPresenter` (compartilhado; no Android vive dentro do `ViewModel`) combina refeições + jejum ativo +
+  perfil + meta + um ticker de 1 s ⇒ o cronômetro e a fase atual se atualizam em tempo real, e a fase é
+  recalculada a partir do relógio (sobrevive a fechar o app).
+* Persistência atrás de interfaces (`MetabolStore`, `ProfileStore`): Room + SharedPreferences no Android,
+  arquivos JSON no desktop.
 
 ---
 
@@ -130,13 +174,20 @@ Intensidade da refeição `s = clamp(0,45·CG/40 + 0,40·CI/60 + 0,15·kcal/1000
 
 | Fase | Começa em (refeição leve → pesada) |
 |---|---|
-| 1. Digestão / Pico de Insulina | 0 h |
-| 2. Queda Glicêmica | 2 h → 4 h |
-| 3. Queima de Gordura (lipólise) | 5 h → 10 h |
-| 4. Cetose Leve | 12 h → 16 h |
+| 1. Digerindo (pico de insulina) | 0 h |
+| 2. Insulina baixando | 2 h → 4 h |
+| 3. Queimando gordura (lipólise) | 5 h → 10 h |
+| 4. Cetose leve | 12 h → 16 h |
 
 Ao registrar uma refeição que não é "segura para jejum", o repositório encerra o jejum ativo e inicia um novo
-(transação Room). Apagar a refeição que iniciou o jejum reabre o jejum anterior.
+(transação Room), a partir do horário escolhido ("Agora", 30 min, 1 h ou 2 h atrás). Também é possível
+**iniciar** um jejum sem refeição (usa intensidade média, `FastingEngine.MANUAL_INTENSITY`) e **encerrá-lo**
+manualmente. Apagar a refeição que iniciou o jejum em andamento reabre o jejum anterior; um jejum encerrado
+pelo usuário nunca é reaberto.
+
+O anel da tela Hoje mede o progresso até a **meta** (`FastingProtocol.fastingHours`); as fases aparecem como
+marcadores sobre ele. `FastingStatsCalculator` calcula a sequência de dias que bateram a meta, o recorde, a taxa
+de sucesso e as horas de jejum de cada um dos últimos 7 dias.
 
 ### Analisador de linguagem natural
 
@@ -289,7 +340,7 @@ Para Mac Intel, gere o DMG em um Mac Intel com `packageDistributionForCurrentOS`
 
 * Notificações no Android (WorkManager) ao entrar em lipólise/cetose (o desktop já notifica).
 * Assinatura de código (Authenticode no Windows, notarização Apple no macOS) para remover os avisos de instalação.
-* Metas diárias de macros e perfil (peso, objetivo, sensibilidade à insulina) para personalizar os marcos.
+* Metas diárias de macros e registro de peso ao longo do tempo (comparar com a projeção).
 * Integração com Health Connect (passos/treinos aceleram a depleção de glicogênio).
 * Expandir a base local (TACO completa) com busca FTS no Room.
 
