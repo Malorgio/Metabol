@@ -1,5 +1,6 @@
 package com.metabol.app.ui.dashboard.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -22,12 +23,19 @@ import com.metabol.app.ui.theme.color
 
 /**
  * Linha do histórico, pensada para ficar dentro de um [Group] com separadores.
- * O ponto colorido indica o impacto insulínico; a lixeira pede confirmação antes de apagar.
+ * O ponto colorido indica o impacto insulínico; tocar na linha abre a análise da refeição;
+ * a lixeira pede confirmação antes de apagar.
  */
 @Composable
-fun MealHistoryItem(meal: Meal, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+fun MealHistoryItem(
+    meal: Meal,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val m = meal.metrics
-    ListRow(modifier.padding(start = Spacing.rowInset, end = Spacing.xxs)) {
+    val clickable = if (onClick != null) Modifier.clickable(onClickLabel = "Ver análise", onClick = onClick) else Modifier
+    ListRow(modifier.then(clickable).padding(start = Spacing.rowInset, end = Spacing.xxs)) {
         Dot(m.insulinImpact.color())
         Spacer(Modifier.width(Spacing.s))
         Column(Modifier.weight(1f).padding(vertical = Spacing.s)) {

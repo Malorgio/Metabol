@@ -53,10 +53,10 @@ fun glycemicIndexLevel(gi: Double): ImpactLevel = when {
 
 /** Seção "Última refeição": calorias, macros, índices glicêmicos, impacto insulínico e alimentos. */
 @Composable
-fun MealImpactCard(meal: Meal, modifier: Modifier = Modifier) {
+fun MealImpactCard(meal: Meal, modifier: Modifier = Modifier, title: String = "Última refeição") {
     val m = meal.metrics
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
-        GroupSection(title = "Última refeição", trailing = formatDayTime(meal.timestamp), contentPadding = Spacing.l) {
+        GroupSection(title = title, trailing = formatDayTime(meal.timestamp), contentPadding = Spacing.l) {
             Text(
                 meal.rawInput.replaceFirstChar { it.uppercase() },
                 style = MetabolText.headline,

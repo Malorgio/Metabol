@@ -38,9 +38,14 @@ import com.metabol.app.ui.theme.color
 
 /** Seção "Jejum": anel de progresso, fase atual, próximas metas e cronograma. */
 @Composable
-fun FastingTimerCard(status: FastingStatus?, completedFasts: Int, modifier: Modifier = Modifier) {
+fun FastingTimerCard(
+    status: FastingStatus?,
+    completedFasts: Int,
+    modifier: Modifier = Modifier,
+    title: String = "Jejum",
+) {
     GroupSection(
-        title = "Jejum",
+        title = title,
         trailing = completedFasts.takeIf { it > 0 }?.let { if (it == 1) "1 concluído" else "$it concluídos" },
         footer = status?.let { planFootnote(it) },
         modifier = modifier,

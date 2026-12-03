@@ -69,10 +69,11 @@ fun QuickMealInput(
     onInputChange: (String) -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String? = "Registrar refeição",
 ) {
     val c = Metabol.colors
     GroupSection(
-        title = "Registrar refeição",
+        title = title,
         footer = "O jejum começa automaticamente ao registrar. " +
             if (aiEnabled) "Análise pela base local, com IA para itens desconhecidos." else "Análise pela base local, sem internet.",
         modifier = modifier,
@@ -106,7 +107,7 @@ fun QuickMealInput(
                         .padding(horizontal = Spacing.s, vertical = Spacing.s),
                 ) {
                     if (input.isEmpty()) {
-                        Text("O que você comeu?", style = MetabolText.body, color = c.tertiaryLabel)
+                        Text("Ex.: 2 ovos mexidos e 1 pão francês", style = MetabolText.body, color = c.tertiaryLabel)
                     }
                     inner()
                 }

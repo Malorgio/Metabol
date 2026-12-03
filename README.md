@@ -59,10 +59,12 @@ Metabol/
         │           └── dashboard/
         │               ├── common/                # compartilhado Android + desktop
         │               │   ├── DashboardPresenter.kt  # estado, ticker de 1 s, preview ao vivo, ações
-        │               │   └── DashboardContent.kt    # tela principal (1 ou 2 colunas conforme a largura)
+        │               │   └── DashboardContent.kt    # navegação em abas (barra inferior ou lateral)
         │               ├── DashboardViewModel.kt  # Android: hospeda o presenter no viewModelScope
         │               ├── DashboardScreen.kt     # Android: liga ViewModel → DashboardContent + @Preview
         │               └── components/
+        │                   ├── TabIcons.kt          # ícones de linha das abas
+        │                   ├── MethodologyContent.kt# aba Metodologia (fórmulas e fontes)
         │                   ├── DesignSystem.kt      # primitivos: GroupSection, Group, Hairline, Pill, Metric, botão, alerta
         │                   ├── FastingTimerCard.kt  # anel de progresso, contagens, cronograma de fases
         │                   ├── QuickMealInput.kt    # input em linguagem natural + pré-visualização
@@ -149,24 +151,25 @@ validado por *structured outputs*. Sem chave configurada, o app funciona 100% of
 
 ---
 
-## 3. Tela principal (`DashboardScreen`)
+## 3. Navegação e telas
 
-Layout de "lista agrupada" no estilo iOS: título grande com a data, e seções com título → grupo → nota de rodapé.
-Em telas estreitas, uma coluna centralizada (máx. 600 dp); a partir de 900 dp, duas colunas.
+O app é organizado em **abas**, uma função por tela: barra de abas inferior no celular (estilo iOS) e barra
+lateral em telas a partir de 900 dp (estilo macOS). O conteúdo fica numa coluna de leitura de até 640 dp.
 
-1. **Jejum** — anel de progresso até a cetose (pontas arredondadas, colorido pelas fases percorridas) com o
-   tempo decorrido no centro, fase atual com descrição, contagem para queima de gordura e cetose, e o
-   cronograma das fases com o **horário real** de início. A nota de rodapé explica como as metas foram calculadas.
-2. **Registrar refeição** — campo de texto livre, sugestões e **pré-visualização ao vivo** (itens, kcal, CG,
-   impacto insulínico) enquanto você digita.
-3. **Última refeição** — kcal, barra de macros, IG médio e CG, **medidor de impacto insulínico** com marcador
-   animado, origem do estímulo (carbo × proteína/laticínios) e nota explicativa para laticínios.
-   **Alimentos** — cada item com porção, macros, kcal e IG/CG.
-4. **Histórico** — refeições anteriores. Apagar pede **confirmação**; se a refeição iniciou o jejum em
-   andamento, o alerta avisa que o cronômetro também será apagado.
+1. **Jejum** — anel de progresso até a cetose com o tempo decorrido, fase atual, contagem para queima de
+   gordura e cetose, e o cronograma das fases com o **horário real** de início. Sem jejum ativo, leva ao registro.
+2. **Registrar** — campo de texto livre, sugestões e **pré-visualização ao vivo** (itens, kcal, CG, impacto
+   insulínico). Ao registrar, o app abre a análise da refeição.
+3. **Análise** — kcal, barra de macros, IG médio e CG, **medidor de impacto insulínico**, origem do estímulo
+   (carbo × proteína/laticínios), nota para laticínios e a lista de **alimentos**.
+4. **Histórico** — refeições anteriores; tocar abre a análise daquela refeição. Apagar pede **confirmação** e,
+   se a refeição iniciou o jejum em andamento, avisa que o cronômetro também será apagado.
+5. **Metodologia** — como o app funciona, todas as fórmulas (CG, IG médio, carga insulinêmica, origem do
+   estímulo, FII estimado, intensidade e marcos do jejum, regra de "não quebra o jejum"), fases e fontes.
+   Os limites exibidos vêm das constantes do código, então nunca ficam desatualizados.
 
-O código está em `app/src/main/java/com/metabol/app/ui/dashboard/`. `DashboardContent` não tem estado e tem
-`@Preview` com dados de exemplo.
+O código está em `app/src/main/java/com/metabol/app/ui/dashboard/`. `DashboardContent` recebe o estado e
+cuida só da navegação entre abas; aceita `initialTab` para previews.
 
 ### Design system (`ui/theme/`)
 
