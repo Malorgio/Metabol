@@ -3,7 +3,10 @@ package com.metabol.app.ui.dashboard.common
 import com.metabol.app.data.nutrition.HybridNutritionAnalyzer
 import com.metabol.app.data.nutrition.LocalNutritionAnalyzer
 import com.metabol.app.data.store.LogResult
+import com.metabol.app.data.store.InMemoryProfileStore
 import com.metabol.app.data.store.MetabolStore
+import com.metabol.app.data.store.ProfileStore
+import com.metabol.app.domain.model.UserProfile
 import com.metabol.app.domain.engine.FastingEngine
 import com.metabol.app.domain.model.FastingStatus
 import com.metabol.app.domain.model.Meal
@@ -38,6 +41,8 @@ data class DashboardUiState(
     val completedFasts: Int = 0,
     val aiEnabled: Boolean = false,
     val message: String? = null,
+    /** Perfil biométrico para a aba Projeção; `null` até o usuário preencher. */
+    val profile: UserProfile? = null,
 )
 
 private data class Transient(
@@ -58,6 +63,7 @@ class DashboardPresenter(
     private val analyzer: HybridNutritionAnalyzer,
     private val clock: () -> Long = System::currentTimeMillis,
     started: SharingStarted = SharingStarted.WhileSubscribed(5_000),
+    private val profileStore: ProfileStore = InMemoryProfileStore(),
 ) {
     private val transient = MutableStateFlow(Transient())
 
@@ -85,8 +91,8 @@ class DashboardPresenter(
         preview,
         store.recentMeals,
         fastingStatus,
-        store.completedFasts,
-    ) { t, pv, meals, fast, completed ->
+        combine(store.completedFasts, profileStore.profile) { c, p -> c to p },
+    ) { t, pv, meals, fast, (completed, profile) ->
         DashboardUiState(
             input = t.input,
             preview = pv.takeIf { t.input.isNotBlank() },
@@ -97,6 +103,7 @@ class DashboardPresenter(
             completedFasts = completed.size,
             aiEnabled = analyzer.aiEnabled,
             message = t.message,
+            profile = profile,
         )
     }.stateIn(scope, started, DashboardUiState(aiEnabled = analyzer.aiEnabled))
 
@@ -134,6 +141,10 @@ class DashboardPresenter(
             }
             transient.update { Transient(input = "", isSubmitting = false, message = msg + ignored) }
         }
+    }
+
+    fun saveProfile(profile: UserProfile) {
+        scope.launch { runCatching { profileStore.save(profile) } }
     }
 
     fun deleteMeal(meal: Meal) {

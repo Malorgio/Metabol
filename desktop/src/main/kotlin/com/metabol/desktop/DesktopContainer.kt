@@ -20,6 +20,7 @@ class DesktopContainer(val dataDir: Path = AppDirs.dataDir()) {
     private val config = loadConfig()
 
     val store = JsonFileStore(dataDir.resolve("metabol.json"))
+    val profileStore = JsonProfileStore(dataDir.resolve("profile.json"))
     val localAnalyzer = LocalNutritionAnalyzer()
 
     private val apiKey: String? = System.getenv("ANTHROPIC_API_KEY")?.takeIf { it.isNotBlank() }

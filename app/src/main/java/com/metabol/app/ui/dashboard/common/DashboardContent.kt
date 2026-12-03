@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metabol.app.domain.model.Meal
+import com.metabol.app.domain.model.UserProfile
 import com.metabol.app.ui.dashboard.components.ConfirmAlert
 import com.metabol.app.ui.dashboard.components.FastingTimerCard
 import com.metabol.app.ui.dashboard.components.Group
@@ -61,6 +62,7 @@ import com.metabol.app.ui.dashboard.components.MealHistoryItem
 import com.metabol.app.ui.dashboard.components.MealImpactCard
 import com.metabol.app.ui.dashboard.components.MethodologyContent
 import com.metabol.app.ui.dashboard.components.PrimaryButton
+import com.metabol.app.ui.dashboard.components.ProjectionContent
 import com.metabol.app.ui.dashboard.components.QuickMealInput
 import com.metabol.app.ui.dashboard.components.TabIcons
 import com.metabol.app.ui.dashboard.components.formatLongDate
@@ -75,6 +77,7 @@ enum class DashboardTab(val label: String, val title: String) {
     LOG("Registrar", "Registrar"),
     ANALYSIS("Análise", "Análise"),
     HISTORY("Histórico", "Histórico"),
+    PROJECTION("Projeção", "Projeção"),
     METHOD("Método", "Metodologia"),
 }
 
@@ -84,6 +87,7 @@ private val DashboardTab.icon: ImageVector
         DashboardTab.LOG -> TabIcons.Log
         DashboardTab.ANALYSIS -> TabIcons.Analysis
         DashboardTab.HISTORY -> TabIcons.History
+        DashboardTab.PROJECTION -> TabIcons.Projection
         DashboardTab.METHOD -> TabIcons.Method
     }
 
@@ -104,6 +108,7 @@ fun DashboardContent(
     onInputChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onDeleteMeal: (Meal) -> Unit,
+    onSaveProfile: (UserProfile) -> Unit,
     /** Aba aberta ao iniciar (útil para previews). */
     initialTab: DashboardTab = DashboardTab.FASTING,
 ) {
@@ -133,6 +138,7 @@ fun DashboardContent(
         requestDelete = { pendingDelete = it },
         onInputChange = onInputChange,
         onSubmit = onSubmit,
+        onSaveProfile = onSaveProfile,
     )
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Metabol.colors.background)) {
@@ -178,6 +184,7 @@ private class TabActions(
     val requestDelete: (Meal) -> Unit,
     val onInputChange: (String) -> Unit,
     val onSubmit: () -> Unit,
+    val onSaveProfile: (UserProfile) -> Unit,
 )
 
 /** Conteúdo de uma aba: título grande + seções. Cada aba tem sua própria posição de rolagem. */
@@ -207,6 +214,7 @@ private fun TabPage(
                 DashboardTab.LOG -> logTab(state, actions, w)
                 DashboardTab.ANALYSIS -> analysisTab(state, selectedMealId, actions, w)
                 DashboardTab.HISTORY -> historyTab(state, actions, w)
+                DashboardTab.PROJECTION -> item(key = "projection") { ProjectionContent(state.profile, actions.onSaveProfile, w) }
                 DashboardTab.METHOD -> item(key = "method") { MethodologyContent(w) }
             }
         }

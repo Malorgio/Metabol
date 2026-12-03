@@ -164,8 +164,15 @@ lateral em telas a partir de 900 dp (estilo macOS). O conteúdo fica numa coluna
    (carbo × proteína/laticínios), nota para laticínios e a lista de **alimentos**.
 4. **Histórico** — refeições anteriores; tocar abre a análise daquela refeição. Apagar pede **confirmação** e,
    se a refeição iniciou o jejum em andamento, avisa que o cronômetro também será apagado.
-5. **Metodologia** — como o app funciona, todas as fórmulas (CG, IG médio, carga insulinêmica, origem do
-   estímulo, FII estimado, intensidade e marcos do jejum, regra de "não quebra o jejum"), fases e fontes.
+5. **Projeção** — perfil (idade, sexo, altura, peso, atividade; salvo só no aparelho) e dois modos:
+   - *Previsão*: protocolo 14:10, 16:8, 18:6 ou 20:4 por N dias → perda estimada (gordura + água), déficit e
+     consumo diário na janela alimentar, com aviso se ficar abaixo do mínimo calórico.
+   - *Meta por prazo*: perder X kg em Y dias → protocolo e teto calórico; se a meta exigir mais de 1.100 kcal/dia
+     de déficit ou consumo abaixo de 1.200 kcal (mulheres) / 1.500 kcal (homens), mostra os riscos e uma
+     contraproposta segura (0,5–1 kg/semana) com o prazo ideal em semanas.
+   Cálculos em `domain/engine/WeightProjectionEngine.kt` (Mifflin-St Jeor, GET, 7.700 kcal/kg).
+6. **Metodologia** — como o app funciona, todas as fórmulas (CG, IG médio, carga insulinêmica, origem do
+   estímulo, FII estimado, intensidade e marcos do jejum, regra de "não quebra o jejum", projeção de peso), fases e fontes.
    Os limites exibidos vêm das constantes do código, então nunca ficam desatualizados.
 
 O código está em `app/src/main/java/com/metabol/app/ui/dashboard/`. `DashboardContent` recebe o estado e

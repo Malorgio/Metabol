@@ -41,6 +41,7 @@ fun main() {
         store = container.store,
         localAnalyzer = container.localAnalyzer,
         analyzer = container.hybridAnalyzer,
+        profileStore = container.profileStore,
         // No desktop o cronômetro continua rodando com a janela minimizada (para notificar fases).
         started = SharingStarted.Eagerly,
     )
@@ -110,6 +111,7 @@ fun main() {
                     onInputChange = presenter::onInputChange,
                     onSubmit = presenter::submitMeal,
                     onDeleteMeal = presenter::deleteMeal,
+                    onSaveProfile = presenter::saveProfile,
                 )
             }
         }

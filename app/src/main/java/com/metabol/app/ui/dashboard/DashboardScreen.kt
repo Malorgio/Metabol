@@ -38,6 +38,7 @@ fun DashboardScreen(viewModel: DashboardViewModel = viewModel(factory = Dashboar
         onInputChange = viewModel::onInputChange,
         onSubmit = viewModel::submitMeal,
         onDeleteMeal = viewModel::deleteMeal,
+        onSaveProfile = viewModel::saveProfile,
     )
 }
 
@@ -70,6 +71,6 @@ private fun DashboardPreview() {
         completedFasts = 4,
     )
     MetabolTheme {
-        DashboardContent(state, remember { SnackbarHostState() }, {}, {}, {})
+        DashboardContent(state, remember { SnackbarHostState() }, {}, {}, {}, {})
     }
 }

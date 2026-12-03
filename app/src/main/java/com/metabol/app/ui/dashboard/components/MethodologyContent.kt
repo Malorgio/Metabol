@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metabol.app.data.nutrition.BrazilianFoodDatabase
 import com.metabol.app.domain.engine.FastingEngine
+import com.metabol.app.domain.engine.WeightProjectionEngine
+import com.metabol.app.domain.model.ActivityLevel
+import com.metabol.app.domain.model.FastingProtocol
 import com.metabol.app.domain.engine.MetabolicCalculator
 import com.metabol.app.domain.model.MetabolicPhase
 import com.metabol.app.ui.theme.Metabol
@@ -38,6 +41,7 @@ import com.metabol.app.ui.theme.color
 fun MethodologyContent(modifier: Modifier = Modifier) {
     val mc = MetabolicCalculator
     val fe = FastingEngine
+    val wp = WeightProjectionEngine
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
         GroupSection(title = "Como funciona", contentPadding = 0.dp) {
             Step(1, "Você descreve a refeição", "Texto livre, como “2 pães de queijo e 1 café sem açúcar”.")
@@ -123,6 +127,29 @@ fun MethodologyContent(modifier: Modifier = Modifier) {
                     }
                 }
             }
+        }
+
+        GroupSection(
+            title = "Projeção de peso",
+            footer = "Estimativas lineares: não consideram adaptação metabólica, mudanças de composição corporal nem variações de retenção hídrica ao longo do tempo.",
+        ) {
+            Formula("TMB (homens) = 10 × peso + 6,25 × altura − 5 × idade + 5\nTMB (mulheres) = … − 161")
+            Explain("Equação de Mifflin-St Jeor: peso em kg, altura em cm, idade em anos.")
+            Divider()
+            Formula("GET = TMB × fator de atividade")
+            Explain(ActivityLevel.entries.joinToString(" · ") { "${it.label} ${it.factor.toString().replace('.', ',')}" })
+            Divider()
+            Formula("Déficit diário = GET × % do protocolo")
+            Explain(FastingProtocol.entries.joinToString(" · ") { "${it.label} ${(it.minDeficit * 100).toInt()}–${(it.maxDeficit * 100).toInt()}%" } +
+                ". O jejum restringe o horário; o déficit vem do que se come na janela.")
+            Divider()
+            Formula("Perda = déficit × dias ÷ ${wp.KCAL_PER_KG_FAT.kcal()} + água (0,5–1,5 kg)")
+            Explain("Cerca de 7.700 kcal acumuladas equivalem a 1 kg de gordura. A água vem da redução do glicogênio nos primeiros dias.")
+            Divider()
+            Formula("Meta: déficit = kg × ${wp.KCAL_PER_KG_FAT.kcal()} ÷ prazo em dias")
+            Explain("Seguro: ${wp.HEALTHY_DEFICIT_MIN.kcal()}–${wp.HEALTHY_DEFICIT_MAX.kcal()} kcal/dia (0,5–1 kg por semana). " +
+                "A meta é considerada agressiva acima de ${wp.AGGRESSIVE_DEFICIT_LIMIT.kcal()} kcal/dia ou se o consumo ficar abaixo de " +
+                "${wp.INTAKE_FLOOR_FEMALE.kcal()} kcal (mulheres) / ${wp.INTAKE_FLOOR_MALE.kcal()} kcal (homens); nesse caso o app propõe um prazo realista.")
         }
 
         GroupSection(

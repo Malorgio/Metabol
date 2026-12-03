@@ -63,4 +63,9 @@ object TabIcons {
             "M12,6.5 V20",
         )
     }
+
+    /** Linha descendente com seta: projeção de peso. */
+    val Projection: ImageVector by lazy {
+        icon("Projeção", "M3.5,6.5 L9.5,12.5 L13,9 L20.5,16.5", "M15,16.5 H20.5 V11")
+    }
 }

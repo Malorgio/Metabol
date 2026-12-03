@@ -9,6 +9,8 @@ import com.metabol.app.MetabolApp
 import com.metabol.app.data.nutrition.HybridNutritionAnalyzer
 import com.metabol.app.data.nutrition.LocalNutritionAnalyzer
 import com.metabol.app.data.store.MetabolStore
+import com.metabol.app.data.store.ProfileStore
+import com.metabol.app.domain.model.UserProfile
 import com.metabol.app.domain.model.Meal
 import com.metabol.app.ui.dashboard.common.DashboardPresenter
 import com.metabol.app.ui.dashboard.common.DashboardUiState
@@ -22,9 +24,10 @@ class DashboardViewModel(
     store: MetabolStore,
     localAnalyzer: LocalNutritionAnalyzer,
     analyzer: HybridNutritionAnalyzer,
+    profileStore: ProfileStore,
 ) : ViewModel() {
 
-    private val presenter = DashboardPresenter(viewModelScope, store, localAnalyzer, analyzer)
+    private val presenter = DashboardPresenter(viewModelScope, store, localAnalyzer, analyzer, profileStore = profileStore)
 
     val uiState: StateFlow<DashboardUiState> = presenter.uiState
 
@@ -32,6 +35,7 @@ class DashboardViewModel(
     fun onMessageShown() = presenter.onMessageShown()
     fun submitMeal() = presenter.submitMeal()
     fun deleteMeal(meal: Meal) = presenter.deleteMeal(meal)
+    fun saveProfile(profile: UserProfile) = presenter.saveProfile(profile)
 
     companion object {
         val Factory = viewModelFactory {
@@ -41,6 +45,7 @@ class DashboardViewModel(
                     store = app.container.repository,
                     localAnalyzer = app.container.localAnalyzer,
                     analyzer = app.container.hybridAnalyzer,
+                    profileStore = app.container.profileStore,
                 )
             }
         }

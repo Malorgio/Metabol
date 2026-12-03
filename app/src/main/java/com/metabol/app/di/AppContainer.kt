@@ -7,6 +7,7 @@ import com.metabol.app.data.nutrition.ClaudeNutritionAnalyzer
 import com.metabol.app.data.nutrition.HybridNutritionAnalyzer
 import com.metabol.app.data.nutrition.LocalNutritionAnalyzer
 import com.metabol.app.data.repository.MetabolRepository
+import com.metabol.app.data.repository.PreferencesProfileStore
 
 /** Injeção de dependência manual (sem Hilt) — simples e explícita. */
 class AppContainer(context: Context) {
@@ -14,6 +15,8 @@ class AppContainer(context: Context) {
     private val database: MetabolDatabase = MetabolDatabase.build(context)
 
     val repository = MetabolRepository(database.mealDao(), database.fastingDao())
+
+    val profileStore = PreferencesProfileStore(context)
 
     val localAnalyzer = LocalNutritionAnalyzer()
 
